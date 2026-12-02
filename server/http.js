@@ -1,0 +1,131 @@
+import { createServer } from 'node:http'
+import { createReadStream } from 'node:fs'
+import { stat } from 'node:fs/promises'
+import { extname, resolve, sep } from 'node:path'
+import { pipeline } from 'node:stream/promises'
+import { ApiError } from './engine.js'
+
+const mime = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.woff': 'font/woff', '.woff2': 'font/woff2',
+}
+const jsonType = 'application/json; charset=utf-8'
+const securityHeaders = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  'X-Frame-Options': 'DENY',
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+}
+
+async function readJson(req) {
+  if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+    throw new ApiError(415, 'Use application/json.')
+  }
+  const bytes = []
+  let length = 0
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    length += chunk.length
+    if (length > 32_768) {
+      req.resume()
+      throw new ApiError(413, 'Request body is too large.')
+    }
+    bytes.push(chunk)
+  }
+  try {
+    const value = JSON.parse(Buffer.concat(bytes).toString('utf8'))
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error()
+    return value
+  } catch {
+    throw new ApiError(400, 'Send a valid JSON object.')
+  }
+}
+
+function allowedRequest(req, host, api) {
+  const localNames = new Set([host, 'localhost', '127.0.0.1', '[::1]'])
+  let requestUrl
+  try {
+    requestUrl = new URL('http://' + (req.headers.host || ''))
+  } catch {
+    return false
+  }
+  if (requestUrl.username || requestUrl.password || requestUrl.pathname !== '/' || requestUrl.search || requestUrl.hash) return false
+  if ((host === '127.0.0.1' || host === '::1' || host === 'localhost') && !localNames.has(requestUrl.hostname)) return false
+  if (!api) return true
+  if (req.headers['sec-fetch-site'] === 'cross-site') return false
+  const origin = req.headers.origin
+  if (!origin) return true
+  return origin === 'http://' + requestUrl.host || origin === 'https://' + requestUrl.host
+}
+
+export function createHubServer({ engine, dist, host = '127.0.0.1', onError = console.error }) {
+  const root = resolve(dist)
+  const routes = [
+    ['GET', /^\/api\/state$/, () => engine.snapshot()],
+    ['GET', /^\/api\/approvals\/([\w-]+)$/, (id) => engine.approval(id)],
+    ['POST', /^\/api\/track$/, (_, body) => engine.trackStart(body), 201],
+    ['POST', /^\/api\/track\/([\w-]+)$/, (id, body) => engine.trackUpdate(id, body)],
+    ['POST', /^\/api\/tasks$/, (_, body) => engine.addTask(body), 201],
+    ['PATCH', /^\/api\/tasks\/([\w-]+)$/, (id, body) => engine.completeTask(id, body)],
+    ['POST', /^\/api\/tasks\/([\w-]+)\/run$/, (id) => engine.runTask(id), 202],
+    ['POST', /^\/api\/batches$/, () => engine.answerAll(), 202],
+    ['POST', /^\/api\/ask$/, (_, body) => {
+      const { id } = engine.ask(body)
+      return { id }
+    }, 202],
+    ['POST', /^\/api\/approvals$/, (_, body) => engine.addApproval(body), 201],
+    ['POST', /^\/api\/approvals\/([\w-]+)\/resolve$/, (id, body) => engine.resolveApproval(id, body)],
+    ['POST', /^\/api\/jobs\/([\w-]+)\/retry$/, (id) => engine.retry(id), 202],
+    ['DELETE', /^\/api\/jobs\/([\w-]+)$/, (id) => engine.deleteJob(id)],
+    ['POST', /^\/api\/jobs\/([\w-]+)\/undo$/, (id) => engine.undoDelete(id)],
+  ]
+
+  return createServer(async (req, res) => {
+    try {
+      if (!req.url?.startsWith('/') || req.url.startsWith('//')) throw new ApiError(400, 'Invalid request path.')
+      const pathname = new URL(req.url, 'http://localhost').pathname
+      const isApi = pathname.startsWith('/api/')
+      if (!allowedRequest(req, host, isApi)) throw new ApiError(403, 'Request origin is not allowed.')
+      if (isApi) {
+        const route = routes.find(([method, pattern]) => req.method === method && pattern.test(pathname))
+        if (!route) throw new ApiError(404, 'Unknown API route.')
+        const [, pattern, handler, status = 200] = route
+        const body = req.method === 'GET' ? {} : await readJson(req)
+        const result = handler(pathname.match(pattern)[1], body)
+        res.writeHead(status, { ...securityHeaders, 'Content-Type': jsonType, 'Cache-Control': 'no-store' })
+        res.end(JSON.stringify(result))
+        return
+      }
+      if (!['GET', 'HEAD'].includes(req.method)) throw new ApiError(405, 'Method not allowed.')
+      const relative = pathname === '/' ? 'index.html' : decodeURIComponent(pathname.slice(1))
+      const file = resolve(root, relative)
+      if (!file.startsWith(root + sep) || relative.split(/[\\/]/).some((part) => part.startsWith('.'))) {
+        throw new ApiError(404, 'File not found.')
+      }
+      const info = await stat(file).catch((error) => {
+        if (['ENOENT', 'ENOTDIR'].includes(error.code)) return null
+        throw error
+      })
+      if (!info?.isFile()) {
+        if (pathname === '/') throw new ApiError(503, 'Frontend build missing. Run npm run build or npm run demo.')
+        throw new ApiError(404, 'File not found.')
+      }
+      res.writeHead(200, {
+        ...securityHeaders,
+        'Content-Type': mime[extname(file)] || 'application/octet-stream',
+        'Content-Length': info.size,
+        'Cache-Control': relative.startsWith('assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+      })
+      if (req.method === 'HEAD') res.end()
+      else await pipeline(createReadStream(file), res)
+    } catch (error) {
+      if (res.headersSent || res.destroyed) return
+      const status = error.status || (error instanceof URIError ? 400 : 500)
+      if (status === 500) onError(error)
+      res.writeHead(status, { ...securityHeaders, 'Content-Type': jsonType, 'Cache-Control': 'no-store' })
+      res.end(JSON.stringify({ error: status === 500 ? 'The server could not complete the request.' : error.message }))
+    }
+  })
+}

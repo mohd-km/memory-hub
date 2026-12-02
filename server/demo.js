@@ -1,0 +1,36 @@
+import { setTimeout as delay } from 'node:timers/promises'
+
+export function demoState(now = Date.now()) {
+  const minute = 60_000
+  return {
+    tasks: [
+      { id: 'notes', title: 'Summarise the workshop notes', status: 'open', createdAt: now - 18 * minute },
+      { id: 'checklist', title: 'Draft a checklist for the studio move', status: 'running', createdAt: now - 35 * minute, jobId: 'running' },
+      { id: 'formats', title: 'Compare formats for the reading group', status: 'queued', createdAt: now - 45 * minute, jobId: 'queued' },
+      { id: 'brief', title: 'Extract headings from the sample brief', status: 'failed', createdAt: now - 60 * minute, jobId: 'failed' },
+      { id: 'outline', title: 'Outline the next newsletter', status: 'ready', createdAt: now - 120 * minute, jobId: 'completed' },
+    ],
+    approvals: [
+      { id: 'demo-code', type: 'code', title: 'Enter the sample access code', detail: 'Use 042715 to try the code field.', createdAt: now },
+      { id: 'demo-approve', type: 'approve', title: 'Review the workshop agenda', detail: 'Approve the draft or send it back.', createdAt: now },
+      { id: 'demo-action', type: 'action', title: 'Read the newsletter outline', detail: 'Open the draft and mark it done when you finish.', target: '/#completed', createdAt: now },
+      { id: 'demo-choice', type: 'choice', title: 'Choose a recap format', detail: 'Pick the shape of the workshop recap.', options: ['Short memo', 'Checklist', 'One-page brief'], createdAt: now },
+      { id: 'demo-input', type: 'input', title: 'Add a note for the studio checklist', detail: 'What should go in the first box?', createdAt: now },
+    ],
+    jobs: [
+      { id: 'running', taskId: 'checklist', title: 'Draft a checklist for the studio move', prompt: 'Draft a checklist for the studio move', lane: 'fast', status: 'running', createdAt: now - 12 * minute, updatedAt: now },
+      { id: 'queued', availableAt: now + 46_000, taskId: 'formats', title: 'Compare formats for the reading group', prompt: 'Compare formats for the reading group', lane: 'think', status: 'queued', createdAt: now - 8 * minute, updatedAt: now },
+      { id: 'failed', taskId: 'brief', title: 'Extract headings from the sample brief', prompt: 'Extract headings from the sample brief', lane: 'fast', status: 'failed', error: 'The simulated model timed out.', createdAt: now - 60 * minute, updatedAt: now - 60 * minute },
+      { id: 'completed', taskId: 'outline', title: 'Outline the next newsletter', prompt: 'Outline the next newsletter', lane: 'fast', status: 'completed', answer: '## Newsletter outline\n\n1. Open with one useful observation from the workshop.\n2. Share a short example readers can try.\n3. Close with the date of the next session.', createdAt: now - 120 * minute, updatedAt: now - 120 * minute },
+    ],
+    batches: [],
+  }
+}
+
+export async function demoAnswer({ id, title, lane, messages }) {
+  await delay(id === 'running' ? 45_000 : lane === 'think' ? 1600 : 800, undefined, { ref: false })
+  const prompt = messages.at(-1).content
+  if (/studio move/i.test(prompt)) return '## Studio move checklist\n\n- Label each box by room.\n- Keep cables and adapters in a separate bag.\n- Photograph the setup before taking it apart.\n- Pack the tools you will need first in one box.'
+  if (/reading group/i.test(prompt)) return '### Two formats to try\n\n- **Roundtable:** Each person brings one passage. This works well with a small group.\n- **Pair discussion:** Start in pairs and share one finding with the room. This scales better.\n\nStart with a roundtable for the first meeting.'
+  return ['## A starting point', 'You asked about **' + title.slice(0, 120).replace(/[\\*`_]/g, '') + '**.', '1. Write down what a finished result should contain.\n2. Draft the smallest useful version.\n3. Review it against the original request.', '_Simulated reply from Demo Mode._'].join('\n\n')
+}

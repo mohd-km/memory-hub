@@ -1,0 +1,108 @@
+# Personal Agent Memory Hub
+
+> This is a daily hub I built and have been using while managing my own AI agents, tasks, and approvals. I decided to clean it up and open source a standalone version now so other people can install and use it on their own machine.
+
+I use this hub every day as part of my personal AI system. It brings tasks, running jobs and agent questions into one place. I pulled it out as a standalone release so you can run it on your own PC with the coding agents you already use. No cloud node is required.
+
+Live interactive prototype: [hub.mohammed-km.in](https://hub.mohammed-km.in)
+
+## Screenshots
+
+![Desktop preview](docs/screenshot-desktop.png)
+
+## What it does
+
+- **One-page mobile PWA:** Tasks, Approvals, Running, Queued, Failed, and Completed sections in a clean layout that installs to your phone home screen.
+- **Five inline approval controls:** Distinct controls for `Code` (digits-only OTP/2FA), `Approve` (yes/no agent action), `Action` (external link + Done), `Choice` (option picker), and `Input` (inline text reply), each with a context popover.
+- **Eight-second undo and safe retries:** Destructive clears can be undone cleanly, and failed jobs retry with prior context attached.
+- **Embedded local engine:** Local JSON store, `fast` vs `think` complexity routing, `Answer all` depth-1 batching, and plug-and-play support for OpenAI, Anthropic, Gemini, or local Ollama via `.env`.
+
+## Try the 30-second demo (no API keys needed)
+
+```bash
+git clone https://github.com/mohd-km/memory-hub.git
+cd memory-hub
+npm install
+npm run demo
+```
+
+Demo mode runs locally with fictional sample data so you can explore the full workflow before connecting any provider.
+
+## Set up on your PC
+
+Run `npm run setup`, choose an installed Claude, Codex, Gemini or Antigravity (`agy`) CLI, and enter the workspace directory. Sign in to the chosen CLI separately. Then run `npm run build` and `npm start`. The wizard can also save an API key, base URL and model for fallback; with no CLI selected, it uses the API provider. An existing `.env` is replaced only if you type `overwrite`.
+
+The runner starts the chosen CLI with its normal permissions in the selected workspace. Review its own approval and sandbox settings before using it. If a CLI fails after making changes, API fallback may run the prompt again. The API provider requires `LLM_MODEL` and any required key. Set `LLM_FALLBACK_PROVIDER` when using a non-OpenAI-compatible fallback.
+
+The wizard can record an optional `CLOUD_WORKER_URL` for your own integration. This release does not dispatch jobs to that URL. To use a cloud node, install and run a separate copy on your VPS, configure its own workspace and provider, and secure access through a private tunnel. The local server has no built-in authentication; do not expose it directly to the internet.
+
+## Track work from another terminal
+
+Keep the hub running on the same machine. These three lines can be adapted to a shell hook or used directly:
+
+```bash
+id=$(node bin/hub-track.js start "Review the project")
+node bin/hub-track.js progress "$id" "Reading the code"
+node bin/hub-track.js done "$id"
+```
+
+The ID is printed by `start`. Progress appears on the running card and `done` moves it to completed. Tracking uses the local server, so it remains consistent with the hub's in-memory state. Set `HUB_URL` for a different loopback port. If the hub is stopped, tracking fails and can be retried after restart. A shell hook should call `done` only when the work succeeds.
+
+Your `.env` file and local `data/` folder stay on your machine and are ignored by Git.
+
+## Testing
+
+```bash
+npm test
+```
+
+
+## Interactive prototype & visual flow
+
+Try the live browser prototype (zero setup, runs in your browser): [hub.mohammed-km.in](https://hub.mohammed-km.in)
+
+```mermaid
+flowchart LR
+  A[Tasks & Terminal Agents via hub-track] --> B[Personal Agent Memory Hub]
+  B --> C{Needs Human Decision?}
+  C -->|Yes| D[5-Type Inline Approval Gate]
+  C -->|No| E[Local CLI Agent or LLM Runner]
+  D --> E
+  E --> F[Completed Feed & Ask Follow-up]
+```
+
+## How it connects to the Digital Brain
+
+In my personal setup, Memory Hub is the daily control surface over my [Digital Brain Architecture](https://brain.mohammed-km.in), tracking tasks, approvals, and background runs started from any coding agent. Use it standalone on your PC with `hub-track`, or connect it to a Digital Brain folder to keep multi-agent work visible in one calm page.
+
+
+## Part of the Digital Brain Architecture
+
+Start with the full system map: **[Digital Brain Architecture (brain.mohammed-km.in)](https://brain.mohammed-km.in)**
+
+Think of the Digital Brain as the **DNA of your information**: a portable Markdown folder of memory, rules, and project state that can be cloned across multiple machines (a dual-computing setup with your local PC and an optional cloud server) and orchestrated by your coding agents (Claude Code, Codex, Gemini, Antigravity).
+
+From a software standpoint, each repository below is intentionally shipped as an **independent, standalone tool** so you can install just one piece on your PC in two minutes with zero cloud required. Their value multiplies when you connect them around a shared Digital Brain folder and optional cloud node:
+
+| Component | What it does in the system | Interactive Prototype | Open-Source Repo |
+|---|---|---|---|
+| **Digital Brain Architecture** | Core portable Markdown memory, routing, and dual-platform architecture | [brain.mohammed-km.in](https://brain.mohammed-km.in) | System architecture |
+| **Multi-Node Agent Engine** | Routes work across local CLIs, API failover, and PC + cloud compute nodes | [engine.mohammed-km.in](https://engine.mohammed-km.in) | [mohd-km/agent-engine](https://github.com/mohd-km/agent-engine) |
+| **Personal Agent Memory Hub** **(this repo)** | Daily one-page hub for tasks, 5-type inline approvals, and multi-agent job tracking | [hub.mohammed-km.in](https://hub.mohammed-km.in) | [mohd-km/memory-hub](https://github.com/mohd-km/memory-hub) |
+| **Deep Research Report Desk** | Report-first research workspace with inline SVG charts to ingest new ideas into your brain | [desk.mohammed-km.in](https://desk.mohammed-km.in) | [mohd-km/research-desk](https://github.com/mohd-km/research-desk) |
+| **Software Build Pipeline** | Staged Idea -> Spec -> Approve -> Build -> Verify cockpit for software projects | [builds.mohammed-km.in](https://builds.mohammed-km.in) | [mohd-km/build-pipeline](https://github.com/mohd-km/build-pipeline) |
+| **Personal Network and People Graph** | Human-first personal CRM for circles, warm intro paths, meeting prep, and opportunities | [people.mohammed-km.in](https://people.mohammed-km.in) | [mohd-km/people-network](https://github.com/mohd-km/people-network) |
+| **Telegram Agent Control Desk** | Mobile chat front door with allowlist auth, inline Approve/Decline buttons, and briefings | [telegram.mohammed-km.in](https://telegram.mohammed-km.in) | [mohd-km/telegram-agent](https://github.com/mohd-km/telegram-agent) |
+| **AI Voice Desk Bridge** | Real-time phone front door with strict Owner vs. Guest lanes and mid-call tool calling | [voice.mohammed-km.in](https://voice.mohammed-km.in) | [mohd-km/voice-agent-bridge](https://github.com/mohd-km/voice-agent-bridge) |
+
+## License
+
+MIT
+
+### Provider failover
+
+Set `PROVIDER_ORDER=claude,codex,gemini,openai,ollama` in `.env` to try providers in order. Claude and Codex use their installed CLIs. Gemini uses its API when `GEMINI_API_KEY` is set and its CLI otherwise. For API providers set the matching `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` or `GEMINI_API_KEY` and `OPENAI_MODEL`, `ANTHROPIC_MODEL` or `GEMINI_MODEL`. Ollama needs `OLLAMA_MODEL`. Optional provider-specific `_BASE_URL` and `_THINK_MODEL` values override defaults. A failed provider cools down briefly; HTTP 429 uses Retry-After when supplied. If the order is empty, the original single-provider settings continue to work.
+
+### Remote workers
+
+Copy `nodes.example.json` to a private file and set `NODES_CONFIG` to its path. Put each node's URL and token environment variable name in the file, and set that token in the hub's `.env`. On the worker machine, configure the same value as `WORKER_TOKEN`, configure its providers, then run `npm run worker`. `WORKER_HOST`, `WORKER_PORT` and `WORKER_CONCURRENCY` control its listener and capacity. The hub checks free memory and slots before dispatching. If no node is available it runs locally. An uncertain dispatch is reported as a failure so a job is not silently run twice. Use an authenticated HTTPS reverse proxy or a trusted private network; the worker defaults to loopback and its bearer token must remain secret.

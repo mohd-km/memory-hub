@@ -1,0 +1,145 @@
+import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test from 'node:test'
+import { demoState } from '../server/demo.js'
+import { createEngine, undoMs } from '../server/engine.js'
+import { createStore } from '../server/store.js'
+
+test('Answer all queues one job per open task and each child finishes without spawning more jobs', async () => {
+  const calls = []
+  const engine = createEngine({
+    store: createStore(),
+    answer: async (job) => {
+      calls.push(job.lane)
+      return '**Done**'
+    },
+  })
+  const simple = engine.addTask({ title: 'Summarise the notes' })
+  const complex = engine.addTask({ title: 'Compare the workshop formats' })
+  const checked = engine.addTask({ title: 'Already done' })
+  engine.completeTask(checked.id, { completed: true })
+  const batch = engine.answerAll()
+  assert.equal(batch.jobIds.length, 2)
+  assert.throws(() => engine.answerAll(), { status: 409 })
+  await engine.tick()
+  await engine.tick()
+  await engine.tick()
+  const { jobs, tasks, batches } = engine.snapshot()
+  assert.deepEqual(calls.sort(), ['fast', 'think'])
+  assert.equal(jobs.length, 2)
+  assert.equal(batches.length, 1)
+  assert(jobs.every((job) => job.batchId === batch.id && job.status === 'completed' && job.answer === '**Done**'))
+  assert(tasks.filter((task) => [simple.id, complex.id].includes(task.id)).every((task) => task.status === 'ready'))
+  assert(tasks.find((task) => task.id === checked.id).completedAt)
+})
+
+test('failures can be retried and deletes can be undone for exactly eight seconds', async () => {
+  let time = 10_000
+  let failed = false
+  const engine = createEngine({ store: createStore(), now: () => time, answer: async () => {
+    if (!failed) {
+      failed = true
+      throw new Error('Try again later.')
+    }
+    return 'Finished.'
+  } })
+  const task = engine.addTask({ title: 'Make a checklist' })
+  const job = engine.runTask(task.id)
+  assert.throws(() => engine.deleteJob(job.id), { status: 409 })
+  await engine.tick()
+  assert.equal(engine.snapshot().tasks[0].status, 'failed')
+  assert.equal(engine.snapshot().jobs[0].error, 'Try again later.')
+  engine.retry(job.id)
+  await engine.tick()
+  assert.equal(engine.snapshot().tasks[0].status, 'ready')
+  assert.equal(engine.deleteJob(job.id).expiresAt, time + undoMs)
+  assert.deepEqual(engine.snapshot().jobs, [])
+  assert.equal(engine.snapshot().tasks[0].status, 'open')
+  time += undoMs - 1
+  engine.undoDelete(job.id)
+  assert.equal(engine.snapshot().tasks[0].status, 'ready')
+  engine.deleteJob(job.id)
+  time += undoMs
+  assert.throws(() => engine.undoDelete(job.id), { status: 410 })
+  await engine.tick()
+  assert.equal(engine.snapshot().tasks[0].jobId, undefined)
+})
+
+test('late undo preserves a task’s newer job', async () => {
+  const engine = createEngine({ store: createStore(), answer: async () => 'Finished.' })
+  const task = engine.addTask({ title: 'Make a checklist' })
+  const original = engine.runTask(task.id)
+  await engine.tick()
+  engine.deleteJob(original.id)
+  const newer = engine.runTask(task.id)
+  engine.undoDelete(original.id)
+  assert.equal(engine.snapshot().tasks[0].jobId, newer.id)
+  assert.equal(engine.snapshot().tasks[0].status, 'queued')
+  assert.equal(engine.snapshot().jobs.length, 2)
+})
+
+test('approval controls preserve their distinct response and resolve once', () => {
+  const engine = createEngine({ store: createStore({ initial: demoState() }), demo: true })
+  const original = engine.snapshot().approvals
+  assert.deepEqual(original.map((item) => item.type), ['code', 'approve', 'action', 'choice', 'input'])
+  const values = ['042715', 'declined', 'done', 'Short memo', '  Label it first.  ']
+  assert.throws(() => engine.resolveApproval(original[0].id, { value: 42715 }), { status: 400 })
+  assert.throws(() => engine.resolveApproval(original[3].id, { value: 'Other' }), { status: 400 })
+  assert.throws(() => engine.addApproval({ title: 'Link', type: 'action', target: '//elsewhere.invalid' }), { status: 400 })
+  assert.throws(() => engine.addApproval({ title: 'Link', type: 'action', target: 'javascript:alert(1)' }), { status: 400 })
+  for (const [index, item] of original.entries()) {
+    engine.resolveApproval(item.id, { value: values[index] })
+    assert.equal(engine.approval(item.id).response, values[index].trim())
+    assert.throws(() => engine.resolveApproval(item.id, { value: values[index] }), { status: 409 })
+  }
+  assert.deepEqual(engine.snapshot().approvals, [])
+})
+
+test('Ask uses job context and completed conversation turns', async () => {
+  const received = []
+  const engine = createEngine({ store: createStore(), answer: async (job) => {
+    received.push(job.messages)
+    return 'A model reply.'
+  } })
+  const task = engine.addTask({ title: 'File the notes' })
+  const job = engine.runTask(task.id)
+  await engine.tick()
+  const thread = 'job:' + job.id
+  engine.ask({ prompt: 'What next?', thread })
+  assert.throws(() => engine.ask({ prompt: 'Another question?', thread }), { status: 409 })
+  await engine.tick()
+  engine.ask({ prompt: 'How long?', thread })
+  await engine.tick()
+  assert.match(received[1][0].content, /File the notes[\s\S]+A model reply\.[\s\S]+What next\?/)
+  assert.equal(received[2][1].role, 'assistant')
+  assert.match(received[2].at(-1).content, /How long\?/)
+  assert(engine.snapshot().jobs.every((entry) => !('messages' in entry)))
+})
+
+test('disk state persists, rejects partial mutations and recovers interrupted work', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'daily-hub-test-'))
+  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const file = join(directory, 'state.json')
+  const store = createStore({ file })
+  const engine = createEngine({ store })
+  const task = engine.addTask({ title: 'Make a checklist' })
+  const job = engine.runTask(task.id)
+  const before = readFileSync(file, 'utf8')
+  assert.throws(() => store.update((state) => {
+    state.tasks = []
+    throw new Error('Aborted change')
+  }), /Aborted change/)
+  assert.equal(readFileSync(file, 'utf8'), before)
+  assert.equal(store.read().tasks.length, 1)
+  store.update((state) => {
+    state.jobs[0].status = 'running'
+    state.tasks[0].status = 'running'
+  })
+  const reopened = createEngine({ store: createStore({ file }) })
+  reopened.recover()
+  assert.equal(reopened.snapshot().jobs[0].id, job.id)
+  assert.equal(reopened.snapshot().jobs[0].status, 'failed')
+  assert.equal(reopened.snapshot().tasks[0].status, 'failed')
+})

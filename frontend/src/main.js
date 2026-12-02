@@ -1,0 +1,382 @@
+import '@fontsource-variable/inter'
+import DOMPurify from 'dompurify'
+import { marked } from 'marked'
+import './style.css'
+
+const get = (id) => document.getElementById(id)
+const chat = get('chat')
+const states = { open: 'Open', queued: 'Queued', running: 'Running', ready: 'Ready', failed: 'Failed', completed: 'Completed' }
+const kinds = { code: 'Code', approve: 'Approve', action: 'Action', choice: 'Choice', input: 'Input' }
+const groups = [
+  ['running', 'No jobs running.'],
+  ['queued', 'Nothing in the queue.'],
+  ['failed', 'No failed jobs.'],
+  ['completed', 'No completed jobs yet.'],
+]
+const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+})[char])
+
+let state = { tasks: [], approvals: [], jobs: [] }
+let thread = 'general'
+let inFlight = false
+let submitting = false
+let revision = 0
+let chatSignature = ''
+const signatures = new Map()
+
+function markdown(value) {
+  return DOMPurify.sanitize(marked.parse(value ?? ''), {
+    ALLOWED_TAGS: ['p', 'br', 'em', 'strong', 'del', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'table', 'thead', 'tbody', 'tr', 'th', 'td'],
+    ALLOWED_ATTR: ['start'],
+    ALLOW_DATA_ATTR: false,
+    ALLOW_ARIA_ATTR: false,
+  })
+}
+
+function relative(timestamp) {
+  const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60_000))
+  if (minutes < 1) return 'Just now'
+  if (minutes < 60) return minutes + 'm ago'
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return hours + 'h ago'
+  return Math.floor(hours / 24) + 'd ago'
+}
+
+function button(label, action, id, css = 'secondary') {
+  return '<button type="button" class="button ' + css + '" data-' + action + '="' + escape(id) + '">' + label + '</button>'
+}
+
+function tag(status) {
+  return '<span class="tag ' + status + '">' + states[status] + '</span>'
+}
+
+function taskRow(task) {
+  const id = escape(task.id)
+  const title = escape(task.title)
+  return `<li class="task-row ${task.completedAt ? 'checked' : ''}">
+    <label class="task-label">
+      <input type="checkbox" data-complete="${id}" ${task.completedAt ? 'checked' : ''}>
+      <span>${title}</span>
+    </label>
+    <div class="task-actions">
+      ${tag(task.status)}
+      ${task.status === 'open' && !task.completedAt ? button('Run', 'run', task.id, 'quiet') : ''}
+      ${button('Ask', 'ask', 'task:' + task.id)}
+    </div>
+  </li>`
+}
+
+function approvalControls(item) {
+  const id = escape(item.id)
+  const inputLabel = (label) => '<label class="sr-only" for="approval-' + id + '">' + label + '</label>'
+  const field = ' id="approval-' + id + '" name="value" required'
+  const submit = (label) => '<button class="button secondary" type="submit">' + label + '</button>'
+  switch (item.type) {
+    case 'code':
+      return inputLabel('Numeric code') + '<input' + field + ' type="text" inputmode="numeric" pattern="[0-9]{4,12}" maxlength="12" placeholder="Enter code" autocomplete="off">' + submit('Send')
+    case 'approve':
+      return '<button class="button positive" type="submit" name="value" value="approved">Approve</button><button class="button secondary" type="submit" name="value" value="declined">Decline</button>'
+    case 'action':
+      return '<a class="button secondary" data-target href="' + escape(item.target) + '" rel="noopener noreferrer">Open target ↗</a><button type="submit" class="button secondary" name="value" value="done">Done</button>'
+    case 'choice':
+      return inputLabel('Choose an option') + '<select' + field + '><option value="" selected disabled>Choose an option</option>' +
+        item.options.map((option) => '<option>' + escape(option) + '</option>').join('') + '</select>' + submit('Submit')
+    case 'input':
+      return inputLabel('Your reply') + '<input' + field + ' type="text" maxlength="3000" placeholder="Write a reply…">' + submit('Send')
+  }
+}
+
+function approvalRow(item) {
+  return `<li class="approval-row">
+    <span class="approval-kind"><span class="kind kind-${item.type}">${kinds[item.type]}</span><button type="button" class="approval-info" popovertarget="info-${escape(item.id)}" aria-label="About ${kinds[item.type]}">i</button><span popover id="info-${escape(item.id)}" class="approval-pop"><strong>${kinds[item.type]}</strong><br>${escape(item.detail || ({code:'Enter the requested code.',approve:'Approve or decline this request.',action:'Open the target and mark it done.',choice:'Choose one option.',input:'Write a response.'})[item.type])}</span></span>
+    <h3>${escape(item.title)}</h3>
+    ${item.detail ? '<p>' + escape(item.detail) + '</p>' : ''}
+    <form class="approval-form" data-approval="${escape(item.id)}">${approvalControls(item)}</form>
+  </li>`
+}
+
+function jobRow(job) {
+  const failed = job.status === 'failed'
+  const finished = job.status === 'completed'
+  return `<li class="job-row">
+    <div class="job-text">
+      <h3>${escape(job.title)}</h3>
+      <p>${job.external ? 'External' : job.lane === 'think' ? 'Think' : 'Fast'} <span aria-hidden="true">·</span> ${relative(job.updatedAt)}${job.thread ? ' · Ask' : ''}</p>
+      ${job.external && job.answer ? '<p>' + escape(job.answer) + '</p>' : ''}
+      ${failed ? '<p class="form-error">' + escape(job.error) + '</p>' : ''}
+    </div>
+    <div class="job-actions">
+      ${failed ? button('Retry', 'retry', job.id) : ''}
+      ${finished ? button('Ask', 'ask', job.thread || 'job:' + job.id) : ''}
+      ${failed || finished ? button('Delete', 'delete', job.id, 'danger') : ''}
+    </div>
+  </li>`
+}
+
+function updateList(id, entries, row, formattedTimes = false) {
+  const signature = JSON.stringify(formattedTimes ? entries.map((entry) => [entry, relative(entry.updatedAt)]) : entries)
+  if (signatures.get(id) === signature) return
+  const list = get(id)
+  const drafts = new Map([...list.querySelectorAll('input[name="value"], select[name="value"]')].map((field) => [field.id, field.value]))
+  const focused = list.contains(document.activeElement) ? document.activeElement : null
+  const focusAttribute = focused && [...focused.attributes].find((attribute) => attribute.name.startsWith('data-'))
+  const focusId = focused?.id
+  list.innerHTML = entries.map(row).join('')
+  for (const [fieldId, value] of drafts) {
+    const field = get(fieldId)
+    if (field) field.value = value
+  }
+  if (focusId) get(focusId)?.focus({ preventScroll: true })
+  else if (focusAttribute) {
+    [...list.querySelectorAll('[' + focusAttribute.name + ']')]
+      .find((element) => element.getAttribute(focusAttribute.name) === focusAttribute.value)
+      ?.focus({ preventScroll: true })
+  }
+  signatures.set(id, signature)
+}
+
+function render() {
+  const openCount = state.tasks.filter((task) => !task.completedAt).length
+  const approvals = state.approvals.length
+  const running = state.jobs.filter((job) => job.status === 'running').length
+  get('mode').hidden = !state.demo
+  get('overview').textContent = [
+    openCount + (openCount === 1 ? ' task to do' : ' tasks to do'),
+    approvals + (approvals === 1 ? ' approval waiting' : ' approvals waiting'),
+    running + ' running',
+  ].join(' · ')
+  get('answer-all').disabled = !state.tasks.some((task) => task.status === 'open' && !task.completedAt)
+  get('approval-count').textContent = approvals
+  get('tasks-empty').hidden = Boolean(state.tasks.length)
+  get('approvals-empty').hidden = Boolean(approvals)
+  updateList('task-list', state.tasks, taskRow)
+  updateList('approval-list', state.approvals, approvalRow)
+  for (const [status] of groups) {
+    const jobs = state.jobs.filter((job) => job.status === status)
+    get('count-' + status).textContent = jobs.length
+    get('empty-' + status).hidden = Boolean(jobs.length)
+    updateList('jobs-' + status, jobs, jobRow, true)
+  }
+  if (chat.open) renderChat()
+}
+
+function renderChat() {
+  let context
+  if (thread.startsWith('task:')) context = state.tasks.find((task) => task.id === thread.slice(5))
+  if (thread.startsWith('job:')) context = state.jobs.find((job) => job.id === thread.slice(4))
+  const prior = context?.answer || state.jobs.find((job) => job.id === context?.jobId)?.answer
+  const history = state.jobs.filter((job) => job.thread === thread).reverse()
+  const pending = history.some((job) => ['queued', 'running'].includes(job.status))
+  get('ask-form').querySelector('button').disabled = pending || submitting
+  get('chat-context').hidden = !context
+  get('chat-context').textContent = context?.title || ''
+  const signature = JSON.stringify([thread, prior, history])
+  if (chatSignature === signature) return
+  chatSignature = signature
+  const articles = prior ? ['<article class="answer markdown">' + markdown(prior) + '</article>'] : []
+  for (const job of history) {
+    articles.push('<article class="message">' + escape(job.prompt) + '</article>')
+    if (job.status === 'completed') articles.push('<article class="answer markdown">' + markdown(job.answer) + '</article>')
+    else if (job.status === 'failed') articles.push('<article class="answer form-error">' + escape(job.error) + ' ' + button('Retry', 'retry', job.id) + '</article>')
+    else articles.push('<p class="pending">' + (job.status === 'queued' ? 'Waiting in the queue…' : 'Working on it…') + '</p>')
+  }
+  const log = get('chat-log')
+  log.innerHTML = articles.join('') || '<p class="empty">Ask a question to start.</p>'
+  log.scrollTop = log.scrollHeight
+}
+
+function openChat(next) {
+  if (thread !== next) get('question').value = ''
+  thread = next
+  get('chat-error').hidden = true
+  if (!chat.open) chat.showModal()
+  renderChat()
+  get('question').focus()
+}
+
+async function api(path, method = 'GET', body = {}) {
+  const response = await fetch('/api' + path, method === 'GET' ? {} : {
+    method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.error || 'The hub could not finish that request.')
+  }
+  return response.json()
+}
+
+async function refresh(force = false) {
+  if (inFlight && !force) return
+  const request = ++revision
+  inFlight = true
+  try {
+    const next = await api('/state')
+    if (request !== revision) return
+    state = next
+    get('connection').hidden = true
+    render()
+  } catch {
+    if (request !== revision) return
+    get('connection').textContent = 'The hub server is unavailable. Reconnecting…'
+    get('connection').hidden = false
+  } finally {
+    if (request === revision) inFlight = false
+  }
+}
+
+function notify(message, undo) {
+  const notice = document.createElement('div')
+  notice.className = 'toast'
+  const label = document.createElement('span')
+  label.setAttribute('role', 'status')
+  label.textContent = message
+  notice.append(label)
+  const timer = setTimeout(() => notice.remove(), undo ? undo.duration : 5000)
+  if (undo) {
+    const control = document.createElement('button')
+    control.type = 'button'
+    control.className = 'button secondary'
+    control.textContent = 'Undo'
+    control.addEventListener('click', async () => {
+      control.disabled = true
+      try {
+        await api('/jobs/' + encodeURIComponent(undo.id) + '/undo', 'POST')
+        clearTimeout(timer)
+        notice.remove()
+        await refresh(true)
+        notify('Job restored.')
+      } catch (error) {
+        notify(error.message)
+      }
+    })
+    notice.append(control)
+  }
+  const container = chat.open ? get('chat-notices') : get('notices')
+  container.append(notice)
+}
+
+async function act(promise, control, success) {
+  if (control) control.disabled = true
+  try {
+    const result = await promise
+    success?.(result)
+  } catch (error) {
+    notify(error.message)
+  } finally {
+    if (control) control.disabled = false
+    await refresh(true)
+  }
+}
+
+get('groups').innerHTML = groups.map(([status, empty]) => `<details class="group" id="${status}" open>
+  <summary><span class="dot dot-${status}" aria-hidden="true"></span><span>${states[status]}</span><span id="count-${status}" class="count">0</span></summary>
+  <ul id="jobs-${status}" class="rows"></ul>
+  <p id="empty-${status}" class="empty">${empty}</p>
+</details>`).join('')
+const chatNotices = document.createElement('div')
+chatNotices.id = 'chat-notices'
+chatNotices.className = 'toasts'
+chat.append(chatNotices)
+
+document.addEventListener('click', (event) => {
+  const target = event.target.closest('button, a[data-target]')
+  if (!target) return
+  if (target.dataset.ask) openChat(target.dataset.ask)
+  if (target.dataset.run) act(api('/tasks/' + encodeURIComponent(target.dataset.run) + '/run', 'POST'), target)
+  if (target.dataset.retry) act(api('/jobs/' + encodeURIComponent(target.dataset.retry) + '/retry', 'POST'), target)
+  if (target.dataset.delete) {
+    const id = target.dataset.delete
+    act(api('/jobs/' + encodeURIComponent(id), 'DELETE'), target, ({ expiresAt }) => {
+      const remaining = Math.min(8000, Math.max(0, expiresAt - Date.now()))
+      notify('Job deleted.', remaining ? { id, duration: remaining } : null)
+    })
+  }
+  if (target.matches('a[data-target]') && target.hash && target.pathname === location.pathname && target.origin === location.origin) {
+    const group = document.getElementById(target.hash.slice(1))
+    if (group instanceof HTMLDetailsElement) group.open = true
+  }
+})
+get('answer-all').addEventListener('click', (event) => {
+  act(api('/batches', 'POST'), event.currentTarget, () => notify('Open tasks added to the queue.'))
+})
+get('task-list').addEventListener('change', (event) => {
+  const input = event.target
+  if (!input.dataset.complete) return
+  const completed = input.checked
+  input.checked = !completed
+  act(api('/tasks/' + encodeURIComponent(input.dataset.complete), 'PATCH', { completed }), input)
+})
+get('add-task').addEventListener('submit', (event) => {
+  event.preventDefault()
+  const form = event.currentTarget
+  const field = get('task-title')
+  const title = field.value
+  act(api('/tasks', 'POST', { title }), event.submitter, () => {
+    if (field.value === title) form.reset()
+    field.focus()
+  })
+})
+get('approval-list').addEventListener('submit', (event) => {
+  event.preventDefault()
+  const form = event.target
+  const value = new FormData(form, event.submitter).get('value')
+  act(api('/approvals/' + encodeURIComponent(form.dataset.approval) + '/resolve', 'POST', { value }),
+    event.submitter, () => notify('Response recorded.'))
+})
+get('ask-form').addEventListener('submit', async (event) => {
+  event.preventDefault()
+  if (submitting) return
+  const field = get('question')
+  const errorMessage = get('chat-error')
+  const prompt = field.value
+  const requestedThread = thread
+  submitting = true
+  errorMessage.hidden = true
+  renderChat()
+  try {
+    await api('/ask', 'POST', { thread: requestedThread, prompt })
+    if (thread === requestedThread && field.value === prompt) field.value = ''
+    await refresh(true)
+  } catch (error) {
+    if (thread === requestedThread) {
+      errorMessage.textContent = error.message
+      errorMessage.hidden = false
+    }
+  } finally {
+    submitting = false
+    renderChat()
+  }
+})
+chat.addEventListener('close', () => get('notices').append(...chatNotices.children))
+chat.addEventListener('click', (event) => {
+  if (event.target !== chat) return
+  const bounds = chat.getBoundingClientRect()
+  if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) chat.close()
+})
+
+const preference = matchMedia('(prefers-color-scheme: dark)')
+function updateTheme(theme) {
+  document.documentElement.dataset.theme = theme
+  const dark = theme === 'dark' || (theme === 'system' && preference.matches)
+  get('theme').textContent = dark ? 'Light' : 'Dark'
+  get('theme').setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode')
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#191c19' : '#f5f4ee'
+}
+let savedTheme
+try { savedTheme = localStorage.getItem('daily-hub-theme') } catch {}
+updateTheme(['light', 'dark'].includes(savedTheme) ? savedTheme : 'system')
+preference.addEventListener('change', () => updateTheme(document.documentElement.dataset.theme))
+get('theme').addEventListener('click', () => {
+  const next = get('theme').textContent === 'Light' ? 'light' : 'dark'
+  updateTheme(next)
+  try { localStorage.setItem('daily-hub-theme', next) } catch {}
+})
+
+refresh()
+setInterval(() => { if (!document.hidden) refresh() }, 1000)
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(true) })
+window.addEventListener('online', () => refresh(true))
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {})
+}

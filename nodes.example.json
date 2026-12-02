@@ -1,0 +1,3 @@
+[
+  { "url": "https://worker.example.com", "tokenEnv": "CLOUD_NODE_TOKEN", "minFreeBytes": 1073741824 }
+]
