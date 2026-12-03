@@ -1,6 +1,6 @@
 # Personal Agent Memory Hub
 
-> This is a daily hub I built and have been using while managing my own AI agents, tasks, and approvals. I decided to clean it up and open source a standalone version now so other people can install and use it on their own machine.
+> **Open-source edition:** This is a standalone open-source version adapted from the private system I run daily. My personal setup is more complex and wired into private accounts and custom automations, so I stripped out the private layers and packaged the core functionality here so anyone can run it on their own machine.
 
 I use this hub every day as part of my personal AI system. It brings tasks, running jobs and agent questions into one place. I pulled it out as a standalone release so you can run it on your own PC with the coding agents you already use. No cloud node is required.
 
