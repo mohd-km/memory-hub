@@ -1,10 +1,10 @@
 # Personal Agent Memory Hub
 
-> **Open-source edition:** This is a standalone open-source version adapted from the private system I run daily. My personal setup is more complex and wired into private accounts and custom automations, so I stripped out the private layers and packaged the core functionality here so anyone can run it on their own machine.
+One page for tasks, background jobs and five ways to respond when an AI agent needs your input or approval.
 
-I use this hub every day as part of my personal AI system. It brings tasks, running jobs and agent questions into one place. I pulled it out as a standalone release so you can run it on your own PC with the coding agents you already use. No cloud node is required.
+The standalone edition grew out of the daily task and approval hub in the [Digital Brain project](https://brain.mohammed-km.in).
 
-Live interactive prototype: [hub.mohammed-km.in](https://hub.mohammed-km.in)
+[Try the demo](https://hub.mohammed-km.in) · [Mohammed KM Projects](https://www.mohammed-km.in/projects)
 
 ## Screenshots
 
