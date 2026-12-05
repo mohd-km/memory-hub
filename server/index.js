@@ -1,9 +1,10 @@
+import { createContextHub } from '../src/context-hub.js'
 import { fileURLToPath } from 'node:url'
 import { createStore } from './store.js'
 import { createEngine } from './engine.js'
 import { createProvider } from './provider.js'
 import { withRemote } from './remote.js'
-import { demoAnswer, demoState } from './demo.js'
+import { demoAnswer, demoContext, demoState } from './demo.js'
 import { createHubServer } from './http.js'
 
 const demo = process.argv.includes('--demo')
@@ -25,7 +26,10 @@ const engine = createEngine({ store, demo, answer: demo ? demoAnswer : withRemot
 engine.recover()
 
 const dist = fileURLToPath(new URL('../frontend/dist', import.meta.url))
-const server = createHubServer({ engine, dist, host })
+const contextHub = demo ? demoContext() : createContextHub({
+  directory: fileURLToPath(new URL('../data/context', import.meta.url)),
+})
+const server = createHubServer({ engine, dist, host, contextHub, contextToken: process.env.HUB_CONTEXT_TOKEN })
 const tick = () => engine.tick().catch((error) => {
   clearInterval(worker)
   console.error('Queue stopped after an unexpected error. Check the store and restart.', error)

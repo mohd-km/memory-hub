@@ -1,10 +1,10 @@
 # Personal Agent Memory Hub
 
-One page for tasks, background jobs and five ways to respond when an AI agent needs your input or approval.
+One page for tasks, background jobs and five ways to respond when an AI agent needs your input or approval. Pick up a task on another device or with another agent using the Universal Task Context Hub.
 
 The standalone edition grew out of the daily task and approval hub in the [Digital Brain project](https://brain.mohammed-km.in).
 
-[Try the demo](https://hub.mohammed-km.in) · [Mohammed KM Projects](https://www.mohammed-km.in/projects)
+[Try the demo](https://hub.mohammed-km.in) · [More projects](https://www.mohammed-km.in/projects)
 
 ## Screenshots
 
@@ -50,6 +50,47 @@ The ID is printed by `start`. Progress appears on the running card and `done` mo
 
 Your `.env` file and local `data/` folder stay on your machine and are ignored by Git.
 
+## Continue a task on another surface
+
+Start a task in Telegram, add a detail by voice, and ask Codex, Claude or Antigravity to pick it up. Each connected surface sends user messages, assistant replies and progress to the same hub. The hub keeps the first request, the conversation and a title for each surface under one `contextId`.
+
+The CLI and HTTP API are included. Connect your Telegram bot, voice bridge, web app or coding harness through its own trusted adapter. The web dashboard continues to manage jobs and approvals. The context API gives web apps a way to share task threads. Health, email and public conversations stay out of shared threads.
+
+Try a sample handoff while `npm run demo` is running:
+
+```bash
+node bin/hub-track.js context-preview codex "Continue the studio move checklist from my earlier call"
+# Use the contextId printed by the preview.
+node bin/hub-track.js context-handoff codex "<context-id>" "Check who owns each step"
+```
+
+Record a new task and add a turn from another surface:
+
+```bash
+context_id=$(node bin/hub-track.js context-turn telegram user "Plan the workshop recap" - "Workshop recap")
+node bin/hub-track.js context-turn voice user "Use a one-page format" "$context_id"
+node bin/hub-track.js context-handoff claude "$context_id" "Draft the first version"
+```
+
+With a saved ID, an adapter can ask for a brief directly. Without one, `previewImplicitHandoff` looks for a recent thread that matches a follow-up. A clear candidate supplies an ID. If the result is uncertain, ask for a specific task or an explicit ID. Preview never modifies a thread or starts a job. Pass the brief and current request to the selected agent, then record its reply under the same ID.
+
+### Connect an adapter
+
+Send JSON to these endpoints on your hub:
+
+| Method and path | Request fields | Result |
+|---|---|---|
+| `POST /api/context/turns` | `channel`, `role`, `text`, optional `title` and `contextId` | Context ID and turn count. Omit the ID on the first user turn. |
+| `POST /api/context/read` | `channel`, `contextId` | Original goal, per-channel titles and all turns. |
+| `POST /api/context/preview` | `channel`, `text` | `clear-candidate` with an ID, `uncertain`, `no-match`, or `null` for text without a continuation cue. |
+| `POST /api/context/handoff` | `channel`, `contextId`, optional `instruction` | Text brief with the goal, titles, recent turns and current request. |
+
+Use `telegram`, `voice`, `web-app`, `codex`, `claude`, `antigravity`, `gemini` or `cli` as the channel. The turn roles are `user`, `assistant` and `execution`. Use `execution` for progress and outcomes. Only trusted adapters should choose these channels. Authenticate the user and check the conversation's privacy before making a request. Keep saved turns as reference when passing a brief to an agent.
+
+Run one hub process per `data/context/` directory. Each update writes the goal, titles and turns together. Demo threads live in memory. The hub redacts common credential patterns before saving text, including private keys, API keys, bearer tokens, OTPs, passwords and query secrets. Keep credentials out of adapter logs and prompts too.
+
+The context API defaults to loopback. For a trusted remote adapter or reverse proxy, set `HUB_CONTEXT_TOKEN` to a strong random value and send it as a bearer token over HTTPS through your private proxy. Keep it on the adapter's backend. The token protects only the context endpoints. The hub is intended for a single user, with access controlled by the local machine or the trusted adapter.
+
 ## Testing
 
 ```bash
@@ -63,12 +104,17 @@ Try the live browser prototype (zero setup, runs in your browser): [hub.mohammed
 
 ```mermaid
 flowchart LR
-  A[Tasks & Terminal Agents via hub-track] --> B[Personal Agent Memory Hub]
-  B --> C{Needs Human Decision?}
-  C -->|Yes| D[5-Type Inline Approval Gate]
-  C -->|No| E[Local CLI Agent or LLM Runner]
-  D --> E
-  E --> F[Completed Feed & Ask Follow-up]
+  T[Telegram] <-->|Messages and replies| H[Universal Task Context Hub]
+  V[Private voice] <-->|Messages and replies| H
+  W[Connected web apps] <-->|Messages and replies| H
+  A[Codex, Claude, Antigravity and other CLI agents] <-->|Handoff briefs and progress| H
+  H --> S[Redacted goal, turns and titles by context ID]
+  P[Health, email and public channels] --> I[Keep separate]
+  D[Memory Hub dashboard] --> C{Needs a decision?}
+  C -->|Yes| G[Inline approval]
+  C -->|No| E[Local CLI or LLM runner]
+  G --> E
+  E --> F[Completed feed]
 ```
 
 ## How it connects to the Digital Brain
@@ -78,7 +124,7 @@ In my personal setup, Memory Hub is the daily control surface over my [Digital B
 
 ## Part of the Digital Brain Architecture
 
-Start with the full system map: **[Digital Brain Architecture (brain.mohammed-km.in)](https://brain.mohammed-km.in)**
+See the full system map. [Digital Brain Architecture](https://brain.mohammed-km.in)
 
 Think of the Digital Brain as the **DNA of your information**: a portable Markdown folder of memory, rules, and project state that can be cloned across multiple machines (a dual-computing setup with your local PC and an optional cloud server) and orchestrated by your coding agents (Claude Code, Codex, Gemini, Antigravity).
 
@@ -88,7 +134,8 @@ From a software standpoint, each repository below is intentionally shipped as an
 |---|---|---|---|
 | **Digital Brain Architecture** | Core portable Markdown memory, routing, and dual-platform architecture | [brain.mohammed-km.in](https://brain.mohammed-km.in) | System architecture |
 | **Multi-Node Agent Engine** | Routes work across local CLIs, API failover, and PC + cloud compute nodes | [engine.mohammed-km.in](https://engine.mohammed-km.in) | [mohd-km/agent-engine](https://github.com/mohd-km/agent-engine) |
-| **Personal Agent Memory Hub** **(this repo)** | Daily one-page hub for tasks, 5-type inline approvals, and multi-agent job tracking | [hub.mohammed-km.in](https://hub.mohammed-km.in) | [mohd-km/memory-hub](https://github.com/mohd-km/memory-hub) |
+| **Agent Intent Router** | Classifies requests and selects a routing path | [router.mohammed-km.in](https://router.mohammed-km.in) | [mohd-km/agent-intent-router](https://github.com/mohd-km/agent-intent-router) |
+| **Personal Agent Memory Hub** **(this repo)** | Daily hub for tasks, approvals and conversations that continue across agents | [hub.mohammed-km.in](https://hub.mohammed-km.in) | [mohd-km/memory-hub](https://github.com/mohd-km/memory-hub) |
 | **Deep Research Report Desk** | Report-first research workspace with inline SVG charts to ingest new ideas into your brain | [desk.mohammed-km.in](https://desk.mohammed-km.in) | [mohd-km/research-desk](https://github.com/mohd-km/research-desk) |
 | **Software Build Pipeline** | Staged Idea -> Spec -> Approve -> Build -> Verify cockpit for software projects | [builds.mohammed-km.in](https://builds.mohammed-km.in) | [mohd-km/build-pipeline](https://github.com/mohd-km/build-pipeline) |
 | **Personal Network and People Graph** | Human-first personal CRM for circles, warm intro paths, meeting prep, and opportunities | [people.mohammed-km.in](https://people.mohammed-km.in) | [mohd-km/people-network](https://github.com/mohd-km/people-network) |
