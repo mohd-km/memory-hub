@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto'
 import { createServer } from 'node:http'
 import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
@@ -60,9 +61,20 @@ function allowedRequest(req, host, api) {
   return origin === 'http://' + requestUrl.host || origin === 'https://' + requestUrl.host
 }
 
-export function createHubServer({ engine, dist, host = '127.0.0.1', onError = console.error }) {
+export function createHubServer({
+  engine, dist, host = '127.0.0.1', contextHub, contextToken, onError = console.error,
+}) {
+  const contextAuth = contextToken ? Buffer.from('Bearer ' + contextToken) : null
+  const localContext = ['127.0.0.1', '::1', 'localhost'].includes(host)
+  const loopbackAddresses = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
   const root = resolve(dist)
   const routes = [
+    ...(contextHub ? [
+      ['POST', /^\/api\/context\/turns$/, (_, body) => contextHub.recordTurn(body), 201],
+      ['POST', /^\/api\/context\/read$/, (_, body) => contextHub.readThread(body)],
+      ['POST', /^\/api\/context\/preview$/, (_, body) => contextHub.previewImplicitHandoff(body)],
+      ['POST', /^\/api\/context\/handoff$/, (_, body) => contextHub.buildHandoffBrief(body)],
+    ] : []),
     ['GET', /^\/api\/state$/, () => engine.snapshot()],
     ['GET', /^\/api\/approvals\/([\w-]+)$/, (id) => engine.approval(id)],
     ['POST', /^\/api\/track$/, (_, body) => engine.trackStart(body), 201],
@@ -89,6 +101,16 @@ export function createHubServer({ engine, dist, host = '127.0.0.1', onError = co
       const isApi = pathname.startsWith('/api/')
       if (!allowedRequest(req, host, isApi)) throw new ApiError(403, 'Request origin is not allowed.')
       if (isApi) {
+        if (contextHub && pathname.startsWith('/api/context/')) {
+          const supplied = Buffer.from(req.headers.authorization || '')
+          // A forwarded request can reach a loopback listener through a public proxy.
+          const local = localContext && loopbackAddresses.has(req.socket.remoteAddress)
+            && !['forwarded', 'x-forwarded-for', 'x-forwarded-host'].some(header => header in req.headers)
+          const allowed = contextAuth
+            ? supplied.length === contextAuth.length && timingSafeEqual(supplied, contextAuth)
+            : local
+          if (!allowed) throw new ApiError(403, 'Shared task threads require a trusted adapter.')
+        }
         const route = routes.find(([method, pattern]) => req.method === method && pattern.test(pathname))
         if (!route) throw new ApiError(404, 'Unknown API route.')
         const [, pattern, handler, status = 200] = route

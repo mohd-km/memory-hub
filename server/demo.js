@@ -1,3 +1,4 @@
+import { createContextHub } from '../src/context-hub.js'
 import { setTimeout as delay } from 'node:timers/promises'
 
 export function demoState(now = Date.now()) {
@@ -33,4 +34,21 @@ export async function demoAnswer({ id, title, lane, messages }) {
   if (/studio move/i.test(prompt)) return '## Studio move checklist\n\n- Label each box by room.\n- Keep cables and adapters in a separate bag.\n- Photograph the setup before taking it apart.\n- Pack the tools you will need first in one box.'
   if (/reading group/i.test(prompt)) return '### Two formats to try\n\n- **Roundtable:** Each person brings one passage. This works well with a small group.\n- **Pair discussion:** Start in pairs and share one finding with the room. This scales better.\n\nStart with a roundtable for the first meeting.'
   return ['## A starting point', 'You asked about **' + title.slice(0, 120).replace(/[\\*`_]/g, '') + '**.', '1. Write down what a finished result should contain.\n2. Draft the smallest useful version.\n3. Review it against the original request.', '_Simulated reply from Demo Mode._'].join('\n\n')
+}
+
+export function demoContext() {
+  const hub = createContextHub()
+  const { contextId } = hub.recordTurn({
+    channel: 'telegram', role: 'user', title: 'Studio move checklist',
+    text: 'Draft a studio move checklist for the volunteers.',
+  })
+  hub.recordTurn({
+    contextId, channel: 'voice', role: 'user', title: 'Packing checklist',
+    text: 'Add a section for cables and tools that we will need on the first day.',
+  })
+  hub.recordTurn({
+    contextId, channel: 'web-app', role: 'assistant',
+    text: 'Drafted the packing section. The remaining step is to assign owners.',
+  })
+  return hub
 }
