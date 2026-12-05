@@ -28,8 +28,11 @@ export function demoState(now = Date.now()) {
   }
 }
 
-export async function demoAnswer({ id, title, lane, messages }) {
+export async function demoAnswer({ id, title, lane, messages, thread }) {
   await delay(id === 'running' ? 45_000 : lane === 'think' ? 1600 : 800, undefined, { ref: false })
+  if (thread) {
+    return ['Write down what a finished result should contain. Start with the smallest version you can review.', 'Check it against your request before adding more detail.'].join('\n\n')
+  }
   const prompt = messages.at(-1).content
   if (/studio move/i.test(prompt)) return '## Studio move checklist\n\n- Label each box by room.\n- Keep cables and adapters in a separate bag.\n- Photograph the setup before taking it apart.\n- Pack the tools you will need first in one box.'
   if (/reading group/i.test(prompt)) return '### Two formats to try\n\n- **Roundtable:** Each person brings one passage. This works well with a small group.\n- **Pair discussion:** Start in pairs and share one finding with the room. This scales better.\n\nStart with a roundtable for the first meeting.'

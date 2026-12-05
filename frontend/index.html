@@ -77,13 +77,26 @@
           <h2 id="chat-title">Ask</h2>
           <p id="chat-context" hidden></p>
         </div>
-        <form method="dialog"><button class="button secondary" aria-label="Close Ask">Close</button></form>
+        <div class="chat-actions">
+          <button type="button" class="button secondary chat-clear" id="clear-history" aria-label="Clear history" title="Clear history" hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>
+          </button>
+          <button type="button" class="button secondary" id="close-chat">Close</button>
+        </div>
       </div>
+      <p id="history-status" class="history-status" role="status" hidden></p>
       <div id="chat-log" class="chat-log" role="log" aria-live="polite"></div>
       <form id="ask-form" class="chat-form">
+        <div id="reply-preview" class="reply-preview" hidden>
+          <div><strong id="reply-label"></strong><p id="reply-text"></p></div>
+          <button type="button" class="button quiet" id="cancel-reply" aria-label="Remove quote">×</button>
+        </div>
         <label class="sr-only" for="question">Question</label>
         <textarea id="question" name="prompt" rows="2" required maxlength="4000" placeholder="What would you like to ask?"></textarea>
-        <button class="button primary" type="submit">Send</button>
+        <div class="chat-actions">
+          <button type="button" class="button secondary" id="open-history">History</button>
+          <button class="button primary" id="send-question" type="submit">Send</button>
+        </div>
         <p id="chat-error" class="form-error" role="status" hidden></p>
       </form>
     </dialog>

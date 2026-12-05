@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { selectLane } from './provider.js'
+import { chatMessages } from './store.js'
 
 export const undoMs = 8000
 const active = ['queued', 'running']
@@ -104,7 +105,7 @@ export function createEngine({ store, answer, now = Date.now, demo = false }) {
       const state = store.read()
       state.jobs = state.jobs.filter((job) => !job.deletedAt).map(({ messages, ...job }) => job)
       state.approvals = state.approvals.filter((approval) => !approval.resolvedAt)
-      return { demo, ...state }
+      return { demo, ...state, chatMessages: chatMessages(state.jobs) }
     },
     approval(id) {
       return find(store.read().approvals, id)
@@ -161,9 +162,33 @@ export function createEngine({ store, answer, now = Date.now, demo = false }) {
     },
     ask(body) {
       const prompt = requiredText(body.prompt, 'Question', 4000)
-      const thread = requiredText(body.thread, 'Thread', 100)
+      const requestedThread = body.thread === undefined ? 'general' : requiredText(body.thread, 'Thread', 100)
+      const replyTo = body.replyTo === undefined ? undefined : requiredText(body.replyTo, 'Reply target', 100)
       return store.update((state) => {
+        if (replyTo) {
+          const [jobId, role] = replyTo.split(':')
+          if (replyTo !== jobId + ':' + role || !['user', 'assistant'].includes(role)) {
+            throw new ApiError(400, 'Invalid reply target.')
+          }
+          const parent = find(state.jobs, jobId)
+          if (!parent.thread || (role === 'assistant' && parent.status !== 'completed')) {
+            throw new ApiError(404, 'This message could not be found.')
+          }
+          const messages = (parent.messages ?? [{ role: 'user', content: parent.prompt }])
+            .slice(-11).map(message => ({ ...message, content: message.content.slice(-8000) }))
+          if (messages[0].role === 'assistant') messages.shift()
+          if (role === 'assistant') {
+            messages.push({ role: 'assistant', content: parent.answer.slice(0, 4000) })
+            messages.push({ role: 'user', content: prompt })
+          } else {
+            messages.at(-1).content += '\n\nFollow-up: ' + prompt
+          }
+          const job = makeJob(now(), { title: parent.title, prompt, thread: parent.thread, replyTo, messages })
+          state.jobs.unshift(job)
+          return job
+        }
         let context = ''
+        let thread = requestedThread
         let title = prompt.slice(0, 100)
         if (thread.startsWith('task:')) {
           const task = find(state.tasks, thread.slice(5))
@@ -174,9 +199,12 @@ export function createEngine({ store, answer, now = Date.now, demo = false }) {
           const job = find(state.jobs, thread.slice(4))
           title = job.title
           context = 'Job: ' + job.title + (job.answer ? '\nResult:\n' + job.answer.slice(0, 8000) : '')
-        } else if (thread !== 'general') {
+        } else if (thread === 'general') {
+          thread = 'chat:' + randomUUID()
+        } else {
           throw new ApiError(400, 'Unknown chat thread.')
         }
+        if (body.fresh === true && context) thread = 'chat:' + randomUUID()
         const history = state.jobs.filter((job) => job.thread === thread && !job.deletedAt)
         if (history.some((job) => active.includes(job.status))) throw new ApiError(409, 'Wait for the current reply.')
         const messages = history.filter((job) => job.status === 'completed').slice(0, 6).reverse().flatMap((job) => [
@@ -187,6 +215,12 @@ export function createEngine({ store, answer, now = Date.now, demo = false }) {
         const job = makeJob(now(), { title, prompt, thread, messages })
         state.jobs.unshift(job)
         return job
+      })
+    },
+    clearThreads() {
+      return store.update(state => {
+        state.jobs = state.jobs.filter(job => !job.thread)
+        return { cleared: true }
       })
     },
     addApproval(body) {
@@ -266,7 +300,7 @@ export function createEngine({ store, answer, now = Date.now, demo = false }) {
         })
       }
       if (inflight.size >= (demo ? 2 : 1)) return
-      const available = current.jobs.filter((job) => !inflight.has(job.id) && (job.availableAt ?? 0) <= time)
+      const available = current.jobs.filter((job) => !job.deletedAt && !inflight.has(job.id) && (job.availableAt ?? 0) <= time)
       const queued = available.filter((job) => job.status === 'queued').sort((a, b) => a.updatedAt - b.updatedAt)
       const selected = (demo && available.find((job) => job.status === 'running')) || queued[0]
       if (!selected) return
@@ -282,10 +316,16 @@ export function createEngine({ store, answer, now = Date.now, demo = false }) {
         let result
         let error
         try {
-          result = await answer({ ...job, messages: job.messages || [{ role: 'user', content: job.prompt }] })
+          const messages = job.messages || [{ role: 'user', content: job.prompt }]
+          if (job.thread) {
+            messages.at(-1).content += '\n\nReply in short, direct paragraphs suitable for chat.'
+          }
+          result = await answer({ ...job, messages })
         } catch (failure) {
           error = failure.message || 'This job failed. Try again.'
         }
+        // Clearing chat also removes queued jobs. Discard a reply that finishes after the clear.
+        if (job.thread && !store.read().jobs.some(item => item.id === job.id)) return
         store.update((state) => {
           const item = find(state.jobs, job.id)
           item.updatedAt = now()

@@ -17,8 +17,13 @@ const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[char])
 
-let state = { tasks: [], approvals: [], jobs: [] }
-let thread = 'general'
+let state = { tasks: [], approvals: [], jobs: [], chatMessages: [] }
+let visibleThread
+let taskContext
+let quote
+let historyOpen = false
+let confirmClear = false
+let clearing = false
 let inFlight = false
 let submitting = false
 let revision = 0
@@ -108,7 +113,7 @@ function jobRow(job) {
     </div>
     <div class="job-actions">
       ${failed ? button('Retry', 'retry', job.id) : ''}
-      ${finished ? button('Ask', 'ask', job.thread || 'job:' + job.id) : ''}
+      ${finished ? button('Ask', 'ask', job.thread && job.status === 'completed' ? job.id + ':assistant' : 'job:' + job.id) : ''}
       ${failed || finished ? button('Delete', 'delete', job.id, 'danger') : ''}
     </div>
   </li>`
@@ -162,36 +167,77 @@ function render() {
 }
 
 function renderChat() {
-  let context
-  if (thread.startsWith('task:')) context = state.tasks.find((task) => task.id === thread.slice(5))
-  if (thread.startsWith('job:')) context = state.jobs.find((job) => job.id === thread.slice(4))
-  const prior = context?.answer || state.jobs.find((job) => job.id === context?.jobId)?.answer
-  const history = state.jobs.filter((job) => job.thread === thread).reverse()
-  const pending = history.some((job) => ['queued', 'running'].includes(job.status))
-  get('ask-form').querySelector('button').disabled = pending || submitting
-  get('chat-context').hidden = !context
-  get('chat-context').textContent = context?.title || ''
-  const signature = JSON.stringify([thread, prior, history])
+  const title = get('chat-title')
+  title.textContent = historyOpen ? 'History' : 'Ask'
+  chat.classList.toggle('full-history', historyOpen)
+  get('ask-form').hidden = historyOpen
+  const clear = get('clear-history')
+  clear.hidden = !historyOpen
+  clear.disabled = clearing || submitting || !state.chatMessages.length
+  const clearLabel = confirmClear ? 'Confirm clear history' : 'Clear history'
+  clear.setAttribute('aria-label', clearLabel)
+  clear.title = clearLabel
+  clear.classList.toggle('confirm-clear', confirmClear)
+  get('send-question').disabled = submitting || clearing
+  get('reply-preview').hidden = !quote && !taskContext
+  get('reply-label').textContent = quote
+    ? 'Replying to ' + (quote.role === 'user' ? 'you' : 'the assistant')
+    : 'Asking about'
+  get('reply-text').textContent = quote?.text || taskContext?.title || ''
+
+  const messages = historyOpen ? state.chatMessages : state.chatMessages.filter(msg => msg.thread === visibleThread)
+  const jobs = state.jobs.filter(job => job.thread && (historyOpen || job.thread === visibleThread))
+  const signature = JSON.stringify([historyOpen, messages, jobs])
   if (chatSignature === signature) return
-  chatSignature = signature
-  const articles = prior ? ['<article class="answer markdown">' + markdown(prior) + '</article>'] : []
-  for (const job of history) {
-    articles.push('<article class="message">' + escape(job.prompt) + '</article>')
-    if (job.status === 'completed') articles.push('<article class="answer markdown">' + markdown(job.answer) + '</article>')
-    else if (job.status === 'failed') articles.push('<article class="answer form-error">' + escape(job.error) + ' ' + button('Retry', 'retry', job.id) + '</article>')
-    else articles.push('<p class="pending">' + (job.status === 'queued' ? 'Waiting in the queue…' : 'Working on it…') + '</p>')
-  }
   const log = get('chat-log')
-  log.innerHTML = articles.join('') || '<p class="empty">Ask a question to start.</p>'
-  log.scrollTop = log.scrollHeight
+  const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 60
+  const currentFocus = log.contains(document.activeElement) ? document.activeElement.dataset.reply : undefined
+  chatSignature = signature
+  const byId = new Map(state.chatMessages.map(message => [message.id, message]))
+  const byJob = new Map(jobs.map(job => [job.id, job]))
+  log.innerHTML = messages.map(message => {
+    const mine = message.role === 'user'
+    const parent = byId.get(message.replyTo)
+    const cited = parent ? '<blockquote class="chat-quote">' + escape(parent.text) + '</blockquote>' : ''
+    const content = mine ? '<div class="chat-text">' + escape(message.text) + '</div>'
+      : '<div class="markdown">' + markdown(message.text) + '</div>'
+    const job = byJob.get(message.jobId)
+    let status = ''
+    if (mine && job?.status === 'failed') {
+      status = '<p class="form-error">' + escape(job.error) + ' ' + button('Retry', 'retry', job.id) + '</p>'
+    } else if (mine && ['queued', 'running'].includes(job?.status)) {
+      status = '<p class="pending">' + (job.status === 'queued' ? 'Waiting in the queue…' : 'Working on it…') + '</p>'
+    }
+    return '<article class="' + (mine ? 'message' : 'answer') + '">' + cited + content
+      + button('Reply', 'reply', message.id, 'quiet') + status + '</article>'
+  }).join('') || '<p class="empty">' + (historyOpen ? 'No history yet.' : 'Ask a question to start.') + '</p>'
+  if (nearBottom || (!currentFocus && !historyOpen)) log.scrollTop = log.scrollHeight
+  if (currentFocus) {
+    log.querySelector('[data-reply="' + CSS.escape(currentFocus) + '"]')?.focus({ preventScroll: true })
+  }
 }
 
-function openChat(next) {
-  if (thread !== next) get('question').value = ''
-  thread = next
+function showHistory(open) {
+  historyOpen = open
+  confirmClear = false
+  get('history-status').hidden = true
+  renderChat()
+  get(open ? 'close-chat' : 'open-history').focus()
+  if (open) get('chat-log').scrollTop = get('chat-log').scrollHeight
+}
+
+function openChat(target) {
+  quote = state.chatMessages.find(message => message.id === target)
+  taskContext = undefined
+  if (target.startsWith('task:') || target.startsWith('job:')) {
+    const items = target.startsWith('task:') ? state.tasks : state.jobs
+    const item = items.find(entry => entry.id === target.slice(target.indexOf(':') + 1))
+    if (item) taskContext = { thread: target, title: item.title }
+  }
+  visibleThread = quote?.thread || taskContext?.thread
   get('chat-error').hidden = true
   if (!chat.open) chat.showModal()
-  renderChat()
+  showHistory(false)
   get('question').focus()
 }
 
@@ -283,6 +329,16 @@ document.addEventListener('click', (event) => {
   const target = event.target.closest('button, a[data-target]')
   if (!target) return
   if (target.dataset.ask) openChat(target.dataset.ask)
+  if (target.dataset.reply) {
+    const message = state.chatMessages.find(entry => entry.id === target.dataset.reply)
+    if (message) {
+      quote = message
+      taskContext = undefined
+      visibleThread = message.thread
+      showHistory(false)
+      get('question').focus()
+    }
+  }
   if (target.dataset.run) act(api('/tasks/' + encodeURIComponent(target.dataset.run) + '/run', 'POST'), target)
   if (target.dataset.retry) act(api('/jobs/' + encodeURIComponent(target.dataset.retry) + '/retry', 'POST'), target)
   if (target.dataset.delete) {
@@ -324,25 +380,72 @@ get('approval-list').addEventListener('submit', (event) => {
   act(api('/approvals/' + encodeURIComponent(form.dataset.approval) + '/resolve', 'POST', { value }),
     event.submitter, () => notify('Response recorded.'))
 })
+get('open-history').addEventListener('click', () => showHistory(true))
+get('close-chat').addEventListener('click', () => {
+  if (historyOpen) showHistory(false)
+  else chat.close()
+})
+chat.addEventListener('cancel', event => {
+  if (!historyOpen) return
+  event.preventDefault()
+  showHistory(false)
+})
+get('cancel-reply').addEventListener('click', () => {
+  quote = undefined
+  taskContext = undefined
+  renderChat()
+  get('question').focus()
+})
+get('clear-history').addEventListener('click', async () => {
+  const status = get('history-status')
+  status.hidden = false
+  if (!confirmClear) {
+    confirmClear = true
+    status.textContent = 'Tap the trash icon again to clear Ask history.'
+    renderChat()
+    return
+  }
+  clearing = true
+  confirmClear = false
+  renderChat()
+  try {
+    await api('/threads', 'DELETE')
+    quote = undefined
+    visibleThread = undefined
+    state.chatMessages = []
+    state.jobs = state.jobs.filter(job => !job.thread)
+    await refresh(true)
+    status.textContent = 'History cleared.'
+  } catch (error) {
+    status.textContent = error.message
+  } finally {
+    clearing = false
+    renderChat()
+  }
+})
 get('ask-form').addEventListener('submit', async (event) => {
   event.preventDefault()
-  if (submitting) return
+  if (submitting || clearing) return
   const field = get('question')
   const errorMessage = get('chat-error')
   const prompt = field.value
-  const requestedThread = thread
+  const requestedQuote = quote
+  const requestedContext = taskContext
   submitting = true
   errorMessage.hidden = true
   renderChat()
   try {
-    await api('/ask', 'POST', { thread: requestedThread, prompt })
-    if (thread === requestedThread && field.value === prompt) field.value = ''
+    const result = await api('/ask', 'POST', { prompt, thread: taskContext?.thread, fresh: Boolean(taskContext), replyTo: quote?.id })
+    if (quote === requestedQuote && taskContext === requestedContext) {
+      if (field.value === prompt) field.value = ''
+      visibleThread = result.thread
+      quote = undefined
+      taskContext = undefined
+    }
     await refresh(true)
   } catch (error) {
-    if (thread === requestedThread) {
-      errorMessage.textContent = error.message
-      errorMessage.hidden = false
-    }
+    errorMessage.textContent = error.message
+    errorMessage.hidden = false
   } finally {
     submitting = false
     renderChat()

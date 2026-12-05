@@ -13,8 +13,9 @@ The standalone edition grew out of the daily task and approval hub in the [Digit
 ## What it does
 
 - **One-page mobile PWA:** Tasks, Approvals, Running, Queued, Failed, and Completed sections in a clean layout that installs to your phone home screen.
+- **Ask and History:** Open full-screen History to revisit messages. Reply to a bubble to quote it and continue its thread, or send an unquoted question to start fresh. Tap the trash icon twice to clear Ask history.
 - **Five inline approval controls:** Distinct controls for `Code` (digits-only OTP/2FA), `Approve` (yes/no agent action), `Action` (external link + Done), `Choice` (option picker), and `Input` (inline text reply), each with a context popover.
-- **Eight-second undo and safe retries:** Destructive clears can be undone cleanly, and failed jobs retry with prior context attached.
+- **Eight-second undo and safe retries:** Deleted job cards can be restored, and failed jobs retry with prior context attached.
 - **Embedded local engine:** Local JSON store, `fast` vs `think` complexity routing, `Answer all` depth-1 batching, and plug-and-play support for OpenAI, Anthropic, Gemini, or local Ollama via `.env`.
 
 ## Try the 30-second demo (no API keys needed)

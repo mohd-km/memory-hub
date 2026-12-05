@@ -6,6 +6,15 @@ export function emptyState() {
   return { tasks: [], approvals: [], jobs: [], batches: [] }
 }
 
+export function chatMessages(jobs) {
+  return jobs.filter(job => job.thread && !job.deletedAt).reverse().flatMap(job => [
+    { id: job.id + ':user', jobId: job.id, thread: job.thread, role: 'user', text: job.prompt, replyTo: job.replyTo },
+    ...(job.status === 'completed' ? [{
+      id: job.id + ':assistant', jobId: job.id, thread: job.thread, role: 'assistant', text: job.answer,
+    }] : []),
+  ])
+}
+
 export function createStore({ file, initial = emptyState() } = {}) {
   let state = file && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : structuredClone(initial)
   for (const key of Object.keys(emptyState())) {
