@@ -320,6 +320,21 @@ get('groups').innerHTML = groups.map(([status, empty]) => `<details class="group
   <ul id="jobs-${status}" class="rows"></ul>
   <p id="empty-${status}" class="empty">${empty}</p>
 </details>`).join('')
+const queueGroups = Array.from(get('groups').querySelectorAll('details'))
+const toggleQueues = get('toggle-queues')
+const anyQueueOpen = () => queueGroups.some(group => group.open)
+
+function updateQueueToggle() {
+  toggleQueues.textContent = anyQueueOpen() ? 'Collapse all' : 'Expand all'
+}
+
+toggleQueues.addEventListener('click', () => {
+  const open = !anyQueueOpen()
+  queueGroups.forEach(group => { group.open = open })
+  updateQueueToggle()
+})
+queueGroups.forEach(group => group.addEventListener('toggle', updateQueueToggle))
+
 const chatNotices = document.createElement('div')
 chatNotices.id = 'chat-notices'
 chatNotices.className = 'toasts'

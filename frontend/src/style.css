@@ -338,9 +338,12 @@ dialog .toasts { bottom: 105px; }
 }
 
 @media (max-width: 799px) {
+  .topbar { position: sticky; top: 0; z-index: 3; }
+  .group { scroll-margin-top: 120px; }
+  #toggle-queues, .task-actions .button, .job-actions .button { min-height: 44px; min-width: 44px; }
   input:not([type='checkbox']), textarea, select { font-size: 1rem; }
   .approval-form input, .approval-form select { font-size: 1rem; }
-  .compose .button, .approval-form .button, .chat-form .button { min-height: 42px; }
+  .compose .button, .approval-form .button, .chat-form .button { min-height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
