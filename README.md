@@ -12,7 +12,7 @@ The standalone edition grew out of the daily task and approval hub in the [Digit
 
 ## What it does
 
-- **One-page mobile PWA:** Tasks, Approvals, Running, Queued, Failed, and Completed sections in a clean layout that installs to your phone home screen.
+- **One-page mobile PWA:** Tasks, Approvals, Running, Queued, Failed, and Completed sections in a layout that installs to your phone home screen. Collapse or expand all four job queues from the Hub header. On phones, the top bar stays visible as you scroll.
 - **Ask and History:** Open full-screen History to revisit messages. Reply to a bubble to quote it and continue its thread, or send an unquoted question to start fresh. Tap the trash icon twice to clear Ask history.
 - **Five inline approval controls:** Distinct controls for `Code` (digits-only OTP/2FA), `Approve` (yes/no agent action), `Action` (external link + Done), `Choice` (option picker), and `Input` (inline text reply), each with a context popover.
 - **Eight-second undo and safe retries:** Deleted job cards can be restored, and failed jobs retry with prior context attached.
