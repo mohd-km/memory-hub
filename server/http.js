@@ -84,9 +84,10 @@ export function createHubServer({
     ['POST', /^\/api\/tasks\/([\w-]+)\/run$/, (id) => engine.runTask(id), 202],
     ['POST', /^\/api\/batches$/, () => engine.answerAll(), 202],
     ['POST', /^\/api\/ask$/, (_, body) => {
-      const { id } = engine.ask(body)
-      return { id }
+      const { id, thread } = engine.ask(body)
+      return { id, thread }
     }, 202],
+    ['DELETE', /^\/api\/threads$/, () => engine.clearThreads()],
     ['POST', /^\/api\/approvals$/, (_, body) => engine.addApproval(body), 201],
     ['POST', /^\/api\/approvals\/([\w-]+)\/resolve$/, (id, body) => engine.resolveApproval(id, body)],
     ['POST', /^\/api\/jobs\/([\w-]+)\/retry$/, (id) => engine.retry(id), 202],
@@ -114,7 +115,8 @@ export function createHubServer({
         const route = routes.find(([method, pattern]) => req.method === method && pattern.test(pathname))
         if (!route) throw new ApiError(404, 'Unknown API route.')
         const [, pattern, handler, status = 200] = route
-        const body = req.method === 'GET' ? {} : await readJson(req)
+        const bodyless = req.method === 'GET' || (req.method === 'DELETE' && pathname === '/api/threads')
+        const body = bodyless ? {} : await readJson(req)
         const result = handler(pathname.match(pattern)[1], body)
         res.writeHead(status, { ...securityHeaders, 'Content-Type': jsonType, 'Cache-Control': 'no-store' })
         res.end(JSON.stringify(result))

@@ -143,3 +143,53 @@ test('disk state persists, rejects partial mutations and recovers interrupted wo
   assert.equal(reopened.snapshot().jobs[0].status, 'failed')
   assert.equal(reopened.snapshot().tasks[0].status, 'failed')
 })
+
+test('quoted Ask messages keep their own branch across restarts and unquoted sends start fresh', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'hub-chat-'))
+  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const file = join(directory, 'state.json')
+  const store = createStore({ file })
+  const observed = []
+  const answer = async job => {
+    observed.push(job.messages)
+    return 'Answer to ' + job.prompt
+  }
+  const engine = createEngine({ store, answer })
+  const first = engine.ask({ prompt: 'First question' })
+  await engine.tick()
+  const unrelated = engine.ask({ prompt: 'Separate question' })
+  await engine.tick()
+  assert.notEqual(first.thread, unrelated.thread)
+  assert.equal(observed[1].length, 1)
+  assert.match(observed[1][0].content, /^Separate question/)
+  const toAssistant = engine.ask({ prompt: 'One follow-up', replyTo: first.id + ':assistant' })
+  await engine.tick()
+  const reopened = createEngine({ store: createStore({ file }), answer })
+  const toUser = reopened.ask({ prompt: 'Another follow-up', replyTo: first.id + ':user' })
+  await reopened.tick()
+  assert.equal(toAssistant.thread, first.thread)
+  assert.equal(toUser.thread, first.thread)
+  assert.equal(observed[2][1].content, 'Answer to First question')
+  assert.equal(observed[3].length, 1)
+  assert.match(observed[3][0].content, /First question[\s\S]+Another follow-up/)
+  assert.doesNotMatch(observed[3][0].content, /Separate question|One follow-up/)
+  assert.equal(reopened.snapshot().chatMessages.find(message => message.id === toAssistant.id + ':user').replyTo, first.id + ':assistant')
+})
+
+test('clearing Ask history discards active replies and preserves ordinary work', async () => {
+  let finish
+  const answer = () => new Promise(resolve => { finish = resolve })
+  const engine = createEngine({ store: createStore(), answer })
+  const task = engine.addTask({ title: 'Keep this task' })
+  const running = engine.ask({ prompt: 'Running chat' })
+  const tick = engine.tick()
+  engine.ask({ prompt: 'Queued chat' })
+  const taskJob = engine.runTask(task.id)
+  engine.clearThreads()
+  finish('Late reply')
+  await tick
+  assert.deepEqual(engine.snapshot().chatMessages, [])
+  assert.deepEqual(engine.snapshot().jobs.map(job => job.id), [taskJob.id])
+  assert.equal(engine.snapshot().tasks[0].id, task.id)
+  assert.throws(() => engine.ask({ prompt: 'Continue', replyTo: running.id + ':user' }), { status: 404 })
+})
