@@ -3,6 +3,7 @@ import { selectLane } from './provider.js'
 import { chatMessages } from './store.js'
 
 export const undoMs = 8000
+export const categories = ['general', 'build', 'research', 'operations', 'network', 'personal']
 const active = ['queued', 'running']
 const approvalTypes = ['code', 'approve', 'action', 'choice', 'input']
 
@@ -18,6 +19,20 @@ function requiredText(value, label, max) {
     throw new ApiError(400, `${label} must contain 1 to ${max} characters.`)
   }
   return value.trim()
+}
+
+function optionalMeta(body) {
+  const meta = {}
+  if (body.category !== undefined && body.category !== '') {
+    if (typeof body.category !== 'string' || !categories.includes(body.category)) {
+      throw new ApiError(400, 'Unknown category.')
+    }
+    meta.category = body.category
+  }
+  if (body.subTag !== undefined && body.subTag !== '') {
+    meta.subTag = requiredText(body.subTag, 'Sub-tag', 40)
+  }
+  return meta
 }
 
 function find(items, id) {
@@ -53,6 +68,7 @@ function readApproval(body, now) {
     id: randomUUID(), type, createdAt: now,
     title: requiredText(body.title, 'Title', 160),
     detail: body.detail === undefined ? '' : requiredText(body.detail, 'Detail', 1000),
+    ...optionalMeta(body),
   }
   if (type === 'action') {
     if (!safeTarget(body.target) || body.target.length > 2000) throw new ApiError(400, 'Use an HTTP, HTTPS or same-origin path for the target.')
@@ -93,7 +109,14 @@ export function createEngine({ store, answer, now = Date.now, demo = false }) {
 
   function runTask(state, task, time, batchId) {
     if (task.completedAt || active.includes(task.status)) throw new ApiError(409, 'This task is complete or already running.')
-    const job = makeJob(time, { title: task.title, prompt: task.title, taskId: task.id, batchId })
+    const job = makeJob(time, {
+      title: task.title,
+      prompt: task.title,
+      taskId: task.id,
+      batchId,
+      ...(task.category ? { category: task.category } : {}),
+      ...(task.subTag ? { subTag: task.subTag } : {}),
+    })
     task.jobId = job.id
     task.status = 'queued'
     state.jobs.unshift(job)
@@ -112,9 +135,10 @@ export function createEngine({ store, answer, now = Date.now, demo = false }) {
     },
     trackStart(body) {
       const title = requiredText(body.title, 'Title', 240)
+      const meta = optionalMeta(body)
       return store.update(state => {
         const time = now()
-        const job = { id: randomUUID(), title, prompt: title, lane: 'external', external: true, status: 'running', createdAt: time, updatedAt: time }
+        const job = { id: randomUUID(), title, prompt: title, lane: 'external', external: true, status: 'running', createdAt: time, updatedAt: time, ...meta }
         state.jobs.unshift(job)
         return job
       })
@@ -131,8 +155,9 @@ export function createEngine({ store, answer, now = Date.now, demo = false }) {
     },
     addTask(body) {
       const title = requiredText(body.title, 'Task', 240)
+      const meta = optionalMeta(body)
       return store.update((state) => {
-        const task = { id: randomUUID(), title, status: 'open', createdAt: now() }
+        const task = { id: randomUUID(), title, status: 'open', createdAt: now(), ...meta }
         state.tasks.unshift(task)
         return task
       })

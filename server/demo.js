@@ -5,24 +5,24 @@ export function demoState(now = Date.now()) {
   const minute = 60_000
   return {
     tasks: [
-      { id: 'notes', title: 'Summarise the workshop notes', status: 'open', createdAt: now - 18 * minute },
-      { id: 'checklist', title: 'Draft a checklist for the studio move', status: 'running', createdAt: now - 35 * minute, jobId: 'running' },
-      { id: 'formats', title: 'Compare formats for the reading group', status: 'queued', createdAt: now - 45 * minute, jobId: 'queued' },
-      { id: 'brief', title: 'Extract headings from the sample brief', status: 'failed', createdAt: now - 60 * minute, jobId: 'failed' },
-      { id: 'outline', title: 'Outline the next newsletter', status: 'ready', createdAt: now - 120 * minute, jobId: 'completed' },
+      { id: 'notes', title: 'Summarise the workshop notes', status: 'open', category: 'research', subTag: 'notes', createdAt: now - 18 * minute },
+      { id: 'checklist', title: 'Draft a checklist for the studio move', status: 'running', category: 'operations', subTag: 'logistics', createdAt: now - 35 * minute, jobId: 'running' },
+      { id: 'formats', title: 'Compare formats for the reading group', status: 'queued', category: 'research', subTag: 'reading', createdAt: now - 45 * minute, jobId: 'queued' },
+      { id: 'brief', title: 'Extract headings from the sample brief', status: 'failed', category: 'build', subTag: 'docs', createdAt: now - 60 * minute, jobId: 'failed' },
+      { id: 'outline', title: 'Outline the next newsletter', status: 'ready', category: 'network', subTag: 'writing', createdAt: now - 120 * minute, jobId: 'completed' },
     ],
     approvals: [
-      { id: 'demo-code', type: 'code', title: 'Enter the sample access code', detail: 'Use 042715 to try the code field.', createdAt: now },
-      { id: 'demo-approve', type: 'approve', title: 'Review the workshop agenda', detail: 'Approve the draft or send it back.', createdAt: now },
-      { id: 'demo-action', type: 'action', title: 'Read the newsletter outline', detail: 'Open the draft and mark it done when you finish.', target: '/#completed', createdAt: now },
-      { id: 'demo-choice', type: 'choice', title: 'Choose a recap format', detail: 'Pick the shape of the workshop recap.', options: ['Short memo', 'Checklist', 'One-page brief'], createdAt: now },
-      { id: 'demo-input', type: 'input', title: 'Add a note for the studio checklist', detail: 'What should go in the first box?', createdAt: now },
+      { id: 'demo-code', type: 'code', category: 'operations', subTag: 'access', title: 'Enter the sample access code', detail: 'Use 042715 to try the code field.', createdAt: now },
+      { id: 'demo-approve', type: 'approve', category: 'operations', subTag: 'agenda', title: 'Review the workshop agenda', detail: 'Approve the draft or send it back.', createdAt: now },
+      { id: 'demo-action', type: 'action', category: 'network', subTag: 'writing', title: 'Read the newsletter outline', detail: 'Open the draft and mark it done when you finish.', target: '/#completed', createdAt: now },
+      { id: 'demo-choice', type: 'choice', category: 'research', subTag: 'notes', title: 'Choose a recap format', detail: 'Pick the shape of the workshop recap.', options: ['Short memo', 'Checklist', 'One-page brief'], createdAt: now },
+      { id: 'demo-input', type: 'input', category: 'operations', subTag: 'logistics', title: 'Add a note for the studio checklist', detail: 'What should go in the first box?', createdAt: now },
     ],
     jobs: [
-      { id: 'running', taskId: 'checklist', title: 'Draft a checklist for the studio move', prompt: 'Draft a checklist for the studio move', lane: 'fast', status: 'running', createdAt: now - 12 * minute, updatedAt: now },
-      { id: 'queued', availableAt: now + 46_000, taskId: 'formats', title: 'Compare formats for the reading group', prompt: 'Compare formats for the reading group', lane: 'think', status: 'queued', createdAt: now - 8 * minute, updatedAt: now },
-      { id: 'failed', taskId: 'brief', title: 'Extract headings from the sample brief', prompt: 'Extract headings from the sample brief', lane: 'fast', status: 'failed', error: 'The simulated model timed out.', createdAt: now - 60 * minute, updatedAt: now - 60 * minute },
-      { id: 'completed', taskId: 'outline', title: 'Outline the next newsletter', prompt: 'Outline the next newsletter', lane: 'fast', status: 'completed', answer: '## Newsletter outline\n\n1. Open with one useful observation from the workshop.\n2. Share a short example readers can try.\n3. Close with the date of the next session.', createdAt: now - 120 * minute, updatedAt: now - 120 * minute },
+      { id: 'running', taskId: 'checklist', category: 'operations', subTag: 'logistics', title: 'Draft a checklist for the studio move', prompt: 'Draft a checklist for the studio move', lane: 'fast', status: 'running', createdAt: now - 12 * minute, updatedAt: now },
+      { id: 'queued', availableAt: now + 46_000, taskId: 'formats', category: 'research', subTag: 'reading', title: 'Compare formats for the reading group', prompt: 'Compare formats for the reading group', lane: 'think', status: 'queued', createdAt: now - 8 * minute, updatedAt: now },
+      { id: 'failed', taskId: 'brief', category: 'build', subTag: 'docs', title: 'Extract headings from the sample brief', prompt: 'Extract headings from the sample brief', lane: 'fast', status: 'failed', error: 'The simulated model timed out.', createdAt: now - 60 * minute, updatedAt: now - 60 * minute },
+      { id: 'completed', taskId: 'outline', category: 'network', subTag: 'writing', title: 'Outline the next newsletter', prompt: 'Outline the next newsletter', lane: 'fast', status: 'completed', answer: '## Newsletter outline\n\n1. Open with one useful observation from the workshop.\n2. Share a short example readers can try.\n3. Close with the date of the next session.', createdAt: now - 120 * minute, updatedAt: now - 120 * minute },
     ],
     batches: [],
   }

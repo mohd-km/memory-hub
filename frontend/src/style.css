@@ -367,3 +367,52 @@ dialog .toasts { bottom: 105px; }
 .ask-dock-button { display:flex; align-items:center; gap:10px; width:100%; max-width:720px; height:56px; margin:auto; padding:0 6px 0 16px; border:1.5px solid #c15f3c88; border-radius:14px; background:#fffaf2; color:#666; text-align:left; box-shadow:0 6px 18px #b453091f; }
 .ask-dock-button > span:first-child { flex:1; }.ask-arrow { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; color:white; background:#c15f3c; font-size:22px; }
 [data-theme='dark'] .ask-dock-button { background:#1f1d1a; color:#d6d3d1; border-color:#d9775788; }
+
+.filter-bar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.filter-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: .78rem;
+  font-weight: 600;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.filter-pill:hover { background: var(--surface); color: var(--ink); }
+.filter-pill.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.filter-subrow .filter-pill { min-height: 28px; padding: 3px 10px; font-size: .74rem; }
+.approval-subhead {
+  padding: 12px 0 4px;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+.approval-subhead:first-child { padding-top: 2px; border-top: 0; }
+.approval-subhead + .approval-row { border-top: 0; padding-top: 8px; }
+.pill-meta {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: .71rem;
+  font-weight: 600;
+  line-height: 1.3;
+  background: var(--tag);
+  color: var(--muted);
+}
+.pill-cat { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+.job-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 4px; }
+.job-time { color: var(--muted); font-size: .76rem; }
+.positive { background: #188a49; color: #ffffff; border-color: #188a49; }
+.positive:hover:not(:disabled) { filter: brightness(1.08); border-color: #188a49; }
+@media (max-width: 799px) {
+  .filter-pill { min-height: 36px; }
+}

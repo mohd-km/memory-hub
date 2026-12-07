@@ -7,6 +7,7 @@ const get = (id) => document.getElementById(id)
 const chat = get('chat')
 const states = { open: 'Open', queued: 'Queued', running: 'Running', ready: 'Ready', failed: 'Failed', completed: 'Completed' }
 const kinds = { code: 'Code', approve: 'Approve', action: 'Action', choice: 'Choice', input: 'Input' }
+const categoryLabels = { general: 'General', build: 'Build', research: 'Research', operations: 'Operations', network: 'Network', personal: 'Personal' }
 const groups = [
   ['running', 'No jobs running.'],
   ['queued', 'Nothing in the queue.'],
@@ -18,6 +19,8 @@ const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
 })[char])
 
 let state = { tasks: [], approvals: [], jobs: [], chatMessages: [] }
+let categoryFilter = 'all'
+let subTagFilter = ''
 let visibleThread
 let taskContext
 let quote
@@ -56,6 +59,70 @@ function tag(status) {
   return '<span class="tag ' + status + '">' + states[status] + '</span>'
 }
 
+function metaPills(item) {
+  const parts = []
+  if (item.category && categoryLabels[item.category]) {
+    parts.push('<span class="pill-meta pill-cat">' + escape(categoryLabels[item.category]) + '</span>')
+  }
+  if (item.subTag) {
+    parts.push('<span class="pill-meta pill-subtag">' + escape(item.subTag) + '</span>')
+  }
+  return parts.join('')
+}
+
+function matchesFilter(item) {
+  if (categoryFilter !== 'all' && (item.category || 'general') !== categoryFilter) return false
+  if (subTagFilter && item.subTag !== subTagFilter) return false
+  return true
+}
+
+function renderFilters() {
+  const bar = get('filter-bar')
+  const allItems = [...state.tasks, ...state.approvals, ...state.jobs]
+  const presentCategories = Object.keys(categoryLabels).filter((key) =>
+    allItems.some((item) => (item.category || 'general') === key)
+  )
+  if (presentCategories.length <= 1) {
+    categoryFilter = 'all'
+    subTagFilter = ''
+    bar.hidden = true
+    return
+  }
+  if (categoryFilter !== 'all' && !presentCategories.includes(categoryFilter)) {
+    categoryFilter = 'all'
+    subTagFilter = ''
+  }
+  const subTags = categoryFilter === 'all' ? [] : [...new Set(
+    allItems
+      .filter((item) => (item.category || 'general') === categoryFilter && item.subTag)
+      .map((item) => item.subTag)
+  )]
+  if (subTagFilter && !subTags.includes(subTagFilter)) subTagFilter = ''
+
+  const signature = JSON.stringify([presentCategories, categoryFilter, subTags, subTagFilter])
+  if (signatures.get('filter-bar') === signature) {
+    bar.hidden = false
+    return
+  }
+  const catRow = '<div class="filter-row" role="group" aria-label="Filter by category">'
+    + '<button type="button" class="filter-pill' + (categoryFilter === 'all' ? ' active' : '') + '" data-cat-filter="all" aria-pressed="' + (categoryFilter === 'all') + '">All</button>'
+    + presentCategories.map((key) =>
+      '<button type="button" class="filter-pill' + (categoryFilter === key ? ' active' : '') + '" data-cat-filter="' + key + '" aria-pressed="' + (categoryFilter === key) + '">' + escape(categoryLabels[key]) + '</button>'
+    ).join('')
+    + '</div>'
+  const subRow = subTags.length
+    ? '<div class="filter-row filter-subrow" role="group" aria-label="Filter by sub-tag">'
+      + '<button type="button" class="filter-pill' + (!subTagFilter ? ' active' : '') + '" data-subtag-filter="" aria-pressed="' + (!subTagFilter) + '">All ' + escape(categoryLabels[categoryFilter]) + '</button>'
+      + subTags.map((sub) =>
+        '<button type="button" class="filter-pill' + (subTagFilter === sub ? ' active' : '') + '" data-subtag-filter="' + escape(sub) + '" aria-pressed="' + (subTagFilter === sub) + '">' + escape(sub) + '</button>'
+      ).join('')
+      + '</div>'
+    : ''
+  bar.innerHTML = catRow + subRow
+  bar.hidden = false
+  signatures.set('filter-bar', signature)
+}
+
 function taskRow(task) {
   const id = escape(task.id)
   const title = escape(task.title)
@@ -65,6 +132,7 @@ function taskRow(task) {
       <span>${title}</span>
     </label>
     <div class="task-actions">
+      ${metaPills(task)}
       ${tag(task.status)}
       ${task.status === 'open' && !task.completedAt ? button('Run', 'run', task.id, 'quiet') : ''}
       ${button('Ask', 'ask', 'task:' + task.id)}
@@ -79,7 +147,7 @@ function approvalControls(item) {
   const submit = (label) => '<button class="button secondary" type="submit">' + label + '</button>'
   switch (item.type) {
     case 'code':
-      return inputLabel('Numeric code') + '<input' + field + ' type="text" inputmode="numeric" pattern="[0-9]{4,12}" maxlength="12" placeholder="Enter code" autocomplete="off">' + submit('Send')
+      return inputLabel('Numeric code') + '<input' + field + ' class="otp-field" type="text" inputmode="numeric" pattern="[0-9]{4,12}" maxlength="12" placeholder="Enter code" autocomplete="one-time-code">' + submit('Send')
     case 'approve':
       return '<button class="button positive" type="submit" name="value" value="approved">Approve</button><button class="button secondary" type="submit" name="value" value="declined">Decline</button>'
     case 'action':
@@ -94,20 +162,33 @@ function approvalControls(item) {
 
 function approvalRow(item) {
   return `<li class="approval-row">
-    <span class="approval-kind"><span class="kind kind-${item.type}">${kinds[item.type]}</span><button type="button" class="approval-info" popovertarget="info-${escape(item.id)}" aria-label="About ${kinds[item.type]}">i</button><span popover id="info-${escape(item.id)}" class="approval-pop"><strong>${kinds[item.type]}</strong><br>${escape(item.detail || ({code:'Enter the requested code.',approve:'Approve or decline this request.',action:'Open the target and mark it done.',choice:'Choose one option.',input:'Write a response.'})[item.type])}</span></span>
+    <span class="approval-kind"><span class="kind kind-${item.type}">${kinds[item.type]}</span><button type="button" class="approval-info" popovertarget="info-${escape(item.id)}" aria-label="About ${kinds[item.type]}">i</button>${metaPills(item)}<span popover id="info-${escape(item.id)}" class="approval-pop"><strong>${kinds[item.type]}</strong><br>${escape(item.detail || ({code:'Enter the requested code.',approve:'Approve or decline this request.',action:'Open the target and mark it done.',choice:'Choose one option.',input:'Write a response.'})[item.type])}</span></span>
     <h3>${escape(item.title)}</h3>
     ${item.detail ? '<p>' + escape(item.detail) + '</p>' : ''}
     <form class="approval-form" data-approval="${escape(item.id)}">${approvalControls(item)}</form>
   </li>`
 }
 
+function renderGroupedApprovals(entries) {
+  const decisions = entries.filter((item) => item.type === 'code' || item.type === 'approve')
+  const actions = entries.filter((item) => item.type !== 'code' && item.type !== 'approve')
+  if (decisions.length && actions.length) {
+    return '<li class="approval-subhead" role="presentation">Decisions &amp; Codes</li>'
+      + decisions.map(approvalRow).join('')
+      + '<li class="approval-subhead" role="presentation">Actions &amp; Questions</li>'
+      + actions.map(approvalRow).join('')
+  }
+  return entries.map(approvalRow).join('')
+}
+
 function jobRow(job) {
   const failed = job.status === 'failed'
   const finished = job.status === 'completed'
+  const laneLabel = job.external ? 'External' : job.lane === 'think' ? 'Think' : 'Fast'
   return `<li class="job-row">
     <div class="job-text">
       <h3>${escape(job.title)}</h3>
-      <p>${job.external ? 'External' : job.lane === 'think' ? 'Think' : 'Fast'} <span aria-hidden="true">·</span> ${relative(job.updatedAt)}${job.thread ? ' · Ask' : ''}</p>
+      <p class="job-meta"><span class="pill-meta pill-lane">${laneLabel}</span>${metaPills(job)}<span class="job-time">${relative(job.updatedAt)}${job.thread ? ' · Ask' : ''}</span></p>
       ${job.external && job.answer ? '<p>' + escape(job.answer) + '</p>' : ''}
       ${failed ? '<p class="form-error">' + escape(job.error) + '</p>' : ''}
     </div>
@@ -119,7 +200,7 @@ function jobRow(job) {
   </li>`
 }
 
-function updateList(id, entries, row, formattedTimes = false) {
+function updateList(id, entries, row, formattedTimes = false, renderAll = null) {
   const signature = JSON.stringify(formattedTimes ? entries.map((entry) => [entry, relative(entry.updatedAt)]) : entries)
   if (signatures.get(id) === signature) return
   const list = get(id)
@@ -127,7 +208,7 @@ function updateList(id, entries, row, formattedTimes = false) {
   const focused = list.contains(document.activeElement) ? document.activeElement : null
   const focusAttribute = focused && [...focused.attributes].find((attribute) => attribute.name.startsWith('data-'))
   const focusId = focused?.id
-  list.innerHTML = entries.map(row).join('')
+  list.innerHTML = renderAll ? renderAll(entries) : entries.map(row).join('')
   for (const [fieldId, value] of drafts) {
     const field = get(fieldId)
     if (field) field.value = value
@@ -142,6 +223,10 @@ function updateList(id, entries, row, formattedTimes = false) {
 }
 
 function render() {
+  renderFilters()
+  const visibleTasks = state.tasks.filter(matchesFilter)
+  const visibleApprovals = state.approvals.filter(matchesFilter)
+  const visibleJobs = state.jobs.filter(matchesFilter)
   const openCount = state.tasks.filter((task) => !task.completedAt).length
   const approvals = state.approvals.length
   const running = state.jobs.filter((job) => job.status === 'running').length
@@ -152,13 +237,13 @@ function render() {
     running + ' running',
   ].join(' · ')
   get('answer-all').disabled = !state.tasks.some((task) => task.status === 'open' && !task.completedAt)
-  get('approval-count').textContent = approvals
-  get('tasks-empty').hidden = Boolean(state.tasks.length)
-  get('approvals-empty').hidden = Boolean(approvals)
-  updateList('task-list', state.tasks, taskRow)
-  updateList('approval-list', state.approvals, approvalRow)
+  get('approval-count').textContent = visibleApprovals.length
+  get('tasks-empty').hidden = Boolean(visibleTasks.length)
+  get('approvals-empty').hidden = Boolean(visibleApprovals.length)
+  updateList('task-list', visibleTasks, taskRow)
+  updateList('approval-list', visibleApprovals, approvalRow, false, renderGroupedApprovals)
   for (const [status] of groups) {
-    const jobs = state.jobs.filter((job) => job.status === status)
+    const jobs = visibleJobs.filter((job) => job.status === status)
     get('count-' + status).textContent = jobs.length
     get('empty-' + status).hidden = Boolean(jobs.length)
     updateList('jobs-' + status, jobs, jobRow, true)
@@ -343,6 +428,17 @@ chat.append(chatNotices)
 document.addEventListener('click', (event) => {
   const target = event.target.closest('button, a[data-target]')
   if (!target) return
+  if (target.dataset.catFilter !== undefined) {
+    categoryFilter = target.dataset.catFilter
+    subTagFilter = ''
+    render()
+    return
+  }
+  if (target.dataset.subtagFilter !== undefined) {
+    subTagFilter = target.dataset.subtagFilter
+    render()
+    return
+  }
   if (target.dataset.ask) openChat(target.dataset.ask)
   if (target.dataset.reply) {
     const message = state.chatMessages.find(entry => entry.id === target.dataset.reply)
@@ -387,6 +483,13 @@ get('add-task').addEventListener('submit', (event) => {
     if (field.value === title) form.reset()
     field.focus()
   })
+})
+get('approval-list').addEventListener('input', (event) => {
+  const field = event.target
+  if (field.classList.contains('otp-field')) {
+    const digits = field.value.replace(/\D/g, '')
+    if (field.value !== digits) field.value = digits
+  }
 })
 get('approval-list').addEventListener('submit', (event) => {
   event.preventDefault()
