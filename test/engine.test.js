@@ -210,3 +210,89 @@ test('tasks, approvals and jobs preserve optional category and subTag metadata',
   assert.equal(external.subTag, 'notes')
   assert.throws(() => engine.addTask({ title: 'Bad category', category: 'invalid-pillar' }), { status: 400 })
 })
+
+test('Send queues an execution job distinct from Ask', async () => {
+  const seen = []
+  const engine = createEngine({
+    store: createStore(),
+    answer: async (job) => { seen.push(job); return 'Completed.' },
+  })
+  const task = engine.addTask({ title: 'Organize release notes' })
+  const job = engine.sendTask(task.id)
+  assert.equal(job.mode, 'send')
+  assert.match(job.prompt, /Execute this task end to end/)
+  assert.match(job.prompt, /Organize release notes/)
+  await engine.tick()
+  assert.equal(seen.length, 1)
+  assert.equal(engine.snapshot().jobs[0].status, 'completed')
+  assert.equal(engine.snapshot().tasks[0].status, 'ready')
+})
+
+test('interrupted task jobs require Diagnose before retrying and support Continue or Mark done', async () => {
+  const store = createStore()
+  let reply = 'VERDICT: partial\nThree of five files already changed.'
+  const seen = []
+  const engine = createEngine({ store, answer: async (job) => { seen.push(job); return reply } })
+  const task = engine.addTask({ title: 'Rename project folders' })
+  const job = engine.sendTask(task.id)
+  store.update((state) => { state.jobs[0].status = 'running' })
+  engine.recover()
+  const interrupted = engine.snapshot().jobs.find((entry) => entry.id === job.id)
+  assert.equal(interrupted.status, 'failed')
+  assert.equal(interrupted.interrupted, true)
+  assert.throws(() => engine.retry(job.id), { status: 409 })
+
+  engine.diagnose(job.id)
+  await engine.tick()
+  const diagnosed = engine.snapshot().jobs.find((entry) => entry.id === job.id)
+  assert.equal(diagnosed.diagnosis.verdict, 'partial')
+  assert.match(diagnosed.diagnosis.summary, /Three of five/)
+
+  engine.continueRemaining(job.id)
+  const resumed = engine.snapshot().jobs.find((entry) => entry.id === job.id)
+  assert.equal(resumed.status, 'queued')
+
+  reply = 'Finished the last two files.'
+  await engine.tick()
+  assert.match(seen.at(-1).messages.at(-1).content, /Finish only the remaining steps/)
+  assert.equal(engine.snapshot().jobs.find((entry) => entry.id === job.id).status, 'completed')
+
+  // Mark done after a done verdict
+  const task2 = engine.addTask({ title: 'Clean temp exports' })
+  const job2 = engine.sendTask(task2.id)
+  store.update((state) => { state.jobs.find((entry) => entry.id === job2.id).status = 'running' })
+  engine.recover()
+  reply = 'VERDICT: done\nAll temp exports are already gone.'
+  engine.diagnose(job2.id)
+  await engine.tick()
+  engine.markDone(job2.id)
+  assert.equal(engine.snapshot().jobs.find((entry) => entry.id === job2.id).status, 'completed')
+  assert.equal(engine.snapshot().tasks.find((entry) => entry.id === task2.id).status, 'ready')
+})
+
+test('Ask supports text attachments and editing the latest sent message', async () => {
+  const prompts = []
+  const engine = createEngine({
+    store: createStore(),
+    answer: async ({ messages }) => { prompts.push(messages.at(-1).content); return 'Noted.' },
+  })
+  assert.throws(() => engine.ask({ prompt: 'Read', attachments: [{ name: 'a.txt', text: '' }] }), { status: 400 })
+  const first = engine.ask({
+    prompt: 'Summarize this note',
+    attachments: [{ name: 'notes.md', text: 'Key point: ship on Friday.' }],
+  })
+  await engine.tick()
+  assert.match(prompts[0], /--- notes\.md ---/)
+  assert.deepEqual(engine.snapshot().chatMessages[0].attachments, ['notes.md'])
+
+  engine.editAsk(first.id, { prompt: 'List action items from this note' })
+  const editedMsg = engine.snapshot().chatMessages.find((m) => m.id === first.id + ':user')
+  assert.equal(editedMsg.text, 'List action items from this note')
+  assert.equal(editedMsg.edited, true)
+  await engine.tick()
+  assert.match(prompts[1], /List action items from this note/)
+
+  const followUp = engine.ask({ prompt: 'Add dates', replyTo: first.id + ':assistant' })
+  assert.throws(() => engine.editAsk(first.id, { prompt: 'Too late' }), { status: 409 })
+  assert.equal(followUp.thread, first.thread)
+})

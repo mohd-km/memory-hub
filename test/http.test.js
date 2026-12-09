@@ -44,7 +44,7 @@ test('HTTP handler serves the app and applies JSON, origin and path checks', asy
   assert.equal((await request('/api/tasks', { ...payload, headers: { ...payload.headers, origin: 'https://other.invalid' } })).status, 403)
   assert.equal((await request('/api/tasks', { ...payload, headers: {} })).status, 415)
   assert.equal((await request('/api/tasks', { ...payload, body: '"bad"' })).status, 400)
-  assert.equal((await request('/api/tasks', { ...payload, body: 'x'.repeat(33_000) })).status, 413)
+  assert.equal((await request('/api/tasks', { ...payload, body: 'x'.repeat(263_000) })).status, 413)
   assert.equal((await request('/api/tasks', payload)).status, 201)
   const response = await request('/api/state')
   assert.equal(response.headers['Cache-Control'], 'no-store')
