@@ -29,7 +29,7 @@ async function readJson(req) {
   let length = 0
   for await (const chunk of req.iterator({ destroyOnReturn: false })) {
     length += chunk.length
-    if (length > 32_768) {
+    if (length > 262_144) {
       req.resume()
       throw new ApiError(413, 'Request body is too large.')
     }
@@ -82,15 +82,20 @@ export function createHubServer({
     ['POST', /^\/api\/tasks$/, (_, body) => engine.addTask(body), 201],
     ['PATCH', /^\/api\/tasks\/([\w-]+)$/, (id, body) => engine.completeTask(id, body)],
     ['POST', /^\/api\/tasks\/([\w-]+)\/run$/, (id) => engine.runTask(id), 202],
+    ['POST', /^\/api\/tasks\/([\w-]+)\/send$/, (id) => engine.sendTask(id), 202],
     ['POST', /^\/api\/batches$/, () => engine.answerAll(), 202],
     ['POST', /^\/api\/ask$/, (_, body) => {
       const { id, thread } = engine.ask(body)
       return { id, thread }
     }, 202],
+    ['PATCH', /^\/api\/ask\/([\w-]+)$/, (id, body) => engine.editAsk(id, body), 202],
     ['DELETE', /^\/api\/threads$/, () => engine.clearThreads()],
     ['POST', /^\/api\/approvals$/, (_, body) => engine.addApproval(body), 201],
     ['POST', /^\/api\/approvals\/([\w-]+)\/resolve$/, (id, body) => engine.resolveApproval(id, body)],
-    ['POST', /^\/api\/jobs\/([\w-]+)\/retry$/, (id) => engine.retry(id), 202],
+    ['POST', /^\/api\/jobs\/([\w-]+)\/retry$/, (id, body) => engine.retry(id, body), 202],
+    ['POST', /^\/api\/jobs\/([\w-]+)\/diagnose$/, (id) => engine.diagnose(id), 202],
+    ['POST', /^\/api\/jobs\/([\w-]+)\/continue$/, (id) => engine.continueRemaining(id), 202],
+    ['POST', /^\/api\/jobs\/([\w-]+)\/mark-done$/, (id) => engine.markDone(id)],
     ['DELETE', /^\/api\/jobs\/([\w-]+)$/, (id) => engine.deleteJob(id)],
     ['POST', /^\/api\/jobs\/([\w-]+)\/undo$/, (id) => engine.undoDelete(id)],
   ]

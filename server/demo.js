@@ -9,6 +9,7 @@ export function demoState(now = Date.now()) {
       { id: 'checklist', title: 'Draft a checklist for the studio move', status: 'running', category: 'operations', subTag: 'logistics', createdAt: now - 35 * minute, jobId: 'running' },
       { id: 'formats', title: 'Compare formats for the reading group', status: 'queued', category: 'research', subTag: 'reading', createdAt: now - 45 * minute, jobId: 'queued' },
       { id: 'brief', title: 'Extract headings from the sample brief', status: 'failed', category: 'build', subTag: 'docs', createdAt: now - 60 * minute, jobId: 'failed' },
+      { id: 'archive', title: 'Rename the photo archive folders by year', status: 'failed', category: 'operations', subTag: 'files', createdAt: now - 90 * minute, jobId: 'interrupted' },
       { id: 'outline', title: 'Outline the next newsletter', status: 'ready', category: 'network', subTag: 'writing', createdAt: now - 120 * minute, jobId: 'completed' },
     ],
     approvals: [
@@ -22,14 +23,22 @@ export function demoState(now = Date.now()) {
       { id: 'running', taskId: 'checklist', category: 'operations', subTag: 'logistics', title: 'Draft a checklist for the studio move', prompt: 'Draft a checklist for the studio move', lane: 'fast', status: 'running', createdAt: now - 12 * minute, updatedAt: now },
       { id: 'queued', availableAt: now + 46_000, taskId: 'formats', category: 'research', subTag: 'reading', title: 'Compare formats for the reading group', prompt: 'Compare formats for the reading group', lane: 'think', status: 'queued', createdAt: now - 8 * minute, updatedAt: now },
       { id: 'failed', taskId: 'brief', category: 'build', subTag: 'docs', title: 'Extract headings from the sample brief', prompt: 'Extract headings from the sample brief', lane: 'fast', status: 'failed', error: 'The simulated model timed out.', createdAt: now - 60 * minute, updatedAt: now - 60 * minute },
+      { id: 'interrupted', taskId: 'archive', category: 'operations', subTag: 'files', mode: 'send', title: 'Rename the photo archive folders by year', prompt: 'Execute this task end to end:\n\nRename the photo archive folders by year\n\nVerify the result and report what was completed or what blocked it.', lane: 'fast', status: 'failed', interrupted: true, error: 'The server restarted while this job was running. It may have partly finished, so diagnose it before retrying.', createdAt: now - 90 * minute, updatedAt: now - 70 * minute },
       { id: 'completed', taskId: 'outline', category: 'network', subTag: 'writing', title: 'Outline the next newsletter', prompt: 'Outline the next newsletter', lane: 'fast', status: 'completed', answer: '## Newsletter outline\n\n1. Open with one useful observation from the workshop.\n2. Share a short example readers can try.\n3. Close with the date of the next session.', createdAt: now - 120 * minute, updatedAt: now - 120 * minute },
     ],
     batches: [],
   }
 }
 
-export async function demoAnswer({ id, title, lane, messages, thread }) {
+export async function demoAnswer({ id, title, lane, messages, thread, diagnosis }) {
   await delay(id === 'running' ? 45_000 : lane === 'think' ? 1600 : 800, undefined, { ref: false })
+  if (diagnosis) {
+    return 'VERDICT: partial\nTwelve of the twenty folders already use the new year names. The other eight still have their old names.'
+  }
+  const files = [...(messages.at(-1).content.matchAll(/^--- (.+) ---$/gm))].map((match) => match[1])
+  if (thread && files.length) {
+    return 'I read ' + files.join(', ') + '. The main points are clear. Tell me what you want from it next: a summary, a checklist or a reply draft.'
+  }
   if (thread) {
     return ['Write down what a finished result should contain. Start with the smallest version you can review.', 'Check it against your request before adding more detail.'].join('\n\n')
   }

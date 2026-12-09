@@ -24,6 +24,9 @@ let subTagFilter = ''
 let visibleThread
 let taskContext
 let quote
+let editing
+let attachments = []
+let pending
 let historyOpen = false
 let confirmClear = false
 let clearing = false
@@ -134,7 +137,7 @@ function taskRow(task) {
     <div class="task-actions">
       ${metaPills(task)}
       ${tag(task.status)}
-      ${task.status === 'open' && !task.completedAt ? button('Run', 'run', task.id, 'quiet') : ''}
+      ${task.status === 'open' && !task.completedAt ? button('Send', 'send', task.id, 'primary send-task') : ''}
       ${button('Ask', 'ask', 'task:' + task.id)}
     </div>
   </li>`
@@ -181,6 +184,25 @@ function renderGroupedApprovals(entries) {
   return entries.map(approvalRow).join('')
 }
 
+const verdictLabels = { done: 'Already done', partial: 'Partly done', safe_to_retry: 'Safe to retry', unclear: 'Unclear' }
+
+// An interrupted job may have done part of its work, so the first step is a check, not a blind retry.
+function recoveryActions(job) {
+  if (!job.interrupted) return button('Retry', 'retry', job.id)
+  if (job.diagnosing) return '<button type="button" class="button secondary" disabled>Diagnosing…</button>'
+  const verdict = job.diagnosis?.verdict
+  if (!verdict) return button('Diagnose', 'diagnose', job.id, 'primary')
+  if (verdict === 'partial') return button('Continue remaining', 'continue', job.id, 'primary') + button('Mark done', 'mark-done', job.id)
+  if (verdict === 'done') return button('Mark done', 'mark-done', job.id, 'primary')
+  if (verdict === 'safe_to_retry') return button('Retry', 'retry', job.id, 'primary')
+  return button('Retry anyway', 'force-retry', job.id) + button('Mark done', 'mark-done', job.id)
+}
+
+function diagnosisNote(job) {
+  if (!job.diagnosis) return ''
+  return '<p class="diagnosis"><strong>' + verdictLabels[job.diagnosis.verdict] + ':</strong> ' + escape(job.diagnosis.summary || 'No details returned.') + '</p>'
+}
+
 function jobRow(job) {
   const failed = job.status === 'failed'
   const finished = job.status === 'completed'
@@ -188,12 +210,13 @@ function jobRow(job) {
   return `<li class="job-row">
     <div class="job-text">
       <h3>${escape(job.title)}</h3>
-      <p class="job-meta"><span class="pill-meta pill-lane">${laneLabel}</span>${metaPills(job)}<span class="job-time">${relative(job.updatedAt)}${job.thread ? ' · Ask' : ''}</span></p>
+      <p class="job-meta"><span class="pill-meta pill-lane">${laneLabel}</span>${job.mode === 'send' ? '<span class="pill-meta pill-send">Send</span>' : ''}${metaPills(job)}<span class="job-time">${relative(job.updatedAt)}${job.thread ? ' · Ask' : ''}</span></p>
       ${job.external && job.answer ? '<p>' + escape(job.answer) + '</p>' : ''}
-      ${failed ? '<p class="form-error">' + escape(job.error) + '</p>' : ''}
+      ${failed && !job.diagnosis ? '<p class="form-error">' + escape(job.error) + '</p>' : ''}
+      ${failed ? diagnosisNote(job) : ''}
     </div>
     <div class="job-actions">
-      ${failed ? button('Retry', 'retry', job.id) : ''}
+      ${failed ? recoveryActions(job) : ''}
       ${finished ? button('Ask', 'ask', job.thread && job.status === 'completed' ? job.id + ':assistant' : 'job:' + job.id) : ''}
       ${failed || finished ? button('Delete', 'delete', job.id, 'danger') : ''}
     </div>
@@ -251,6 +274,35 @@ function render() {
   if (chat.open) renderChat()
 }
 
+// Delivery ticks: one tick once the hub has it, two once the agent picks it up, coloured when answered.
+function delivery(job, message) {
+  const edited = message.edited ? '<span class="edited">Edited</span>' : ''
+  switch (job.status) {
+    case 'queued': return edited + '<span class="ticks" data-state="sent" title="Sent, waiting in the queue">✓ Sent</span>'
+    case 'running': return edited + '<span class="ticks" data-state="delivered">✓✓ Working on it <span data-elapsed="' + job.updatedAt + '"></span></span>'
+    case 'completed': return edited + '<span class="ticks" data-state="answered" title="Answered">✓✓ Answered</span>'
+    case 'failed': return edited + '<span class="ticks" data-state="failed">Not answered</span>'
+  }
+  return edited
+}
+
+function tickElapsed() {
+  for (const span of document.querySelectorAll('[data-elapsed]')) {
+    const seconds = Math.max(0, Math.round((Date.now() - Number(span.dataset.elapsed)) / 1000))
+    span.textContent = seconds < 60 ? seconds + 's' : Math.floor(seconds / 60) + 'm ' + (seconds % 60) + 's'
+  }
+}
+
+function renderAttachments() {
+  const list = get('attachments')
+  const signature = JSON.stringify(attachments.map(file => file.name))
+  if (list.dataset.signature === signature) return
+  list.dataset.signature = signature
+  list.hidden = !attachments.length
+  list.innerHTML = attachments.map((file, index) => '<span class="file-chip">' + escape(file.name)
+    + '<button type="button" class="chip-remove" data-unattach="' + index + '" aria-label="Remove ' + escape(file.name) + '">×</button></span>').join('')
+}
+
 function renderChat() {
   const title = get('chat-title')
   title.textContent = historyOpen ? 'History' : 'Ask'
@@ -264,15 +316,20 @@ function renderChat() {
   clear.title = clearLabel
   clear.classList.toggle('confirm-clear', confirmClear)
   get('send-question').disabled = submitting || clearing
-  get('reply-preview').hidden = !quote && !taskContext
-  get('reply-label').textContent = quote
-    ? 'Replying to ' + (quote.role === 'user' ? 'you' : 'the assistant')
-    : 'Asking about'
-  get('reply-text').textContent = quote?.text || taskContext?.title || ''
+  get('send-question').textContent = editing ? 'Save' : 'Send'
+  get('attach').disabled = Boolean(editing) || attachments.length >= 3
+  renderAttachments()
+  get('reply-preview').hidden = !quote && !taskContext && !editing
+  get('reply-label').textContent = editing
+    ? 'Editing your message'
+    : quote
+      ? 'Replying to ' + (quote.role === 'user' ? 'you' : 'the assistant')
+      : 'Asking about'
+  get('reply-text').textContent = editing?.text || quote?.text || taskContext?.title || ''
 
   const messages = historyOpen ? state.chatMessages : state.chatMessages.filter(msg => msg.thread === visibleThread)
   const jobs = state.jobs.filter(job => job.thread && (historyOpen || job.thread === visibleThread))
-  const signature = JSON.stringify([historyOpen, messages, jobs])
+  const signature = JSON.stringify([historyOpen, messages, jobs, pending, editing?.id])
   if (chatSignature === signature) return
   const log = get('chat-log')
   const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 60
@@ -280,22 +337,37 @@ function renderChat() {
   chatSignature = signature
   const byId = new Map(state.chatMessages.map(message => [message.id, message]))
   const byJob = new Map(jobs.map(job => [job.id, job]))
-  log.innerHTML = messages.map(message => {
+  const latestByThread = new Map()
+  for (const message of state.chatMessages) if (message.role === 'user') latestByThread.set(message.thread, message.id)
+  const rows = messages.map(message => {
     const mine = message.role === 'user'
     const parent = byId.get(message.replyTo)
     const cited = parent ? '<blockquote class="chat-quote">' + escape(parent.text) + '</blockquote>' : ''
-    const content = mine ? '<div class="chat-text">' + escape(message.text) + '</div>'
+    const files = message.attachments?.length
+      ? '<p class="chat-files">' + message.attachments.map(name => '<span class="file-chip">' + escape(name) + '</span>').join('') + '</p>'
+      : ''
+    const content = mine ? '<div class="chat-text">' + escape(message.text) + '</div>' + files
       : '<div class="markdown">' + markdown(message.text) + '</div>'
     const job = byJob.get(message.jobId)
     let status = ''
-    if (mine && job?.status === 'failed') {
-      status = '<p class="form-error">' + escape(job.error) + ' ' + button('Retry', 'retry', job.id) + '</p>'
-    } else if (mine && ['queued', 'running'].includes(job?.status)) {
-      status = '<p class="pending">' + (job.status === 'queued' ? 'Waiting in the queue…' : 'Working on it…') + '</p>'
+    let actions = button('Reply', 'reply', message.id, 'quiet')
+    if (mine && job) {
+      status = delivery(job, message)
+      if (job.status !== 'running' && latestByThread.get(message.thread) === message.id) {
+        actions += button('Edit', 'edit', message.id, 'quiet')
+      }
+      if (job.status === 'failed') actions += button('Retry', 'retry', job.id, 'quiet retry-now')
     }
     return '<article class="' + (mine ? 'message' : 'answer') + '">' + cited + content
-      + button('Reply', 'reply', message.id, 'quiet') + status + '</article>'
-  }).join('') || '<p class="empty">' + (historyOpen ? 'No history yet.' : 'Ask a question to start.') + '</p>'
+      + '<div class="bubble-foot">' + actions + status + '</div>'
+      + (mine && job?.status === 'failed' ? '<p class="form-error">' + escape(job.error) + '</p>' : '')
+      + '</article>'
+  })
+  if (pending && (historyOpen || pending.thread === visibleThread)) {
+    rows.push('<article class="message sending"><div class="chat-text">' + escape(pending.text) + '</div><div class="bubble-foot"><span class="ticks" data-state="sending">Sending</span></div></article>')
+  }
+  log.innerHTML = rows.join('') || '<p class="empty">' + (historyOpen ? 'No history yet.' : 'Ask a question to start.') + '</p>'
+  tickElapsed()
   if (nearBottom || (!currentFocus && !historyOpen)) log.scrollTop = log.scrollHeight
   if (currentFocus) {
     log.querySelector('[data-reply="' + CSS.escape(currentFocus) + '"]')?.focus({ preventScroll: true })
@@ -314,6 +386,7 @@ function showHistory(open) {
 function openChat(target) {
   quote = state.chatMessages.find(message => message.id === target)
   taskContext = undefined
+  editing = undefined
   if (target.startsWith('task:') || target.startsWith('job:')) {
     const items = target.startsWith('task:') ? state.tasks : state.jobs
     const item = items.find(entry => entry.id === target.slice(target.indexOf(':') + 1))
@@ -439,12 +512,42 @@ document.addEventListener('click', (event) => {
     render()
     return
   }
+  if (target.dataset.unattach !== undefined) {
+    attachments.splice(Number(target.dataset.unattach), 1)
+    renderChat()
+    return
+  }
   if (target.dataset.ask) openChat(target.dataset.ask)
+  if (target.dataset.edit) {
+    const message = state.chatMessages.find(entry => entry.id === target.dataset.edit)
+    if (message) {
+      editing = { id: message.jobId, text: message.text }
+      quote = undefined
+      taskContext = undefined
+      attachments = []
+      visibleThread = message.thread
+      showHistory(false)
+      get('question').value = message.text
+      get('question').focus()
+    }
+  }
+  if (target.dataset.send) {
+    act(api('/tasks/' + encodeURIComponent(target.dataset.send) + '/send', 'POST'), target, () => notify('Sent to the agent. Follow it in the Hub.'))
+  }
+  if (target.dataset.diagnose) {
+    act(api('/jobs/' + encodeURIComponent(target.dataset.diagnose) + '/diagnose', 'POST'), target, () => notify('Checking what already happened…'))
+  }
+  if (target.dataset.continue) {
+    act(api('/jobs/' + encodeURIComponent(target.dataset.continue) + '/continue', 'POST'), target, () => notify('Continuing with the remaining steps.'))
+  }
+  if (target.dataset.markDone) act(api('/jobs/' + encodeURIComponent(target.dataset.markDone) + '/mark-done', 'POST'), target, () => notify('Marked done.'))
+  if (target.dataset.forceRetry) act(api('/jobs/' + encodeURIComponent(target.dataset.forceRetry) + '/retry', 'POST', { force: true }), target)
   if (target.dataset.reply) {
     const message = state.chatMessages.find(entry => entry.id === target.dataset.reply)
     if (message) {
       quote = message
       taskContext = undefined
+      editing = undefined
       visibleThread = message.thread
       showHistory(false)
       get('question').focus()
@@ -509,8 +612,10 @@ chat.addEventListener('cancel', event => {
   showHistory(false)
 })
 get('cancel-reply').addEventListener('click', () => {
+  if (editing) get('question').value = ''
   quote = undefined
   taskContext = undefined
+  editing = undefined
   renderChat()
   get('question').focus()
 })
@@ -541,30 +646,63 @@ get('clear-history').addEventListener('click', async () => {
     renderChat()
   }
 })
+get('attach').addEventListener('click', () => get('attach-file').click())
+get('attach-file').addEventListener('change', async (event) => {
+  const input = event.currentTarget
+  const error = get('chat-error')
+  error.hidden = true
+  for (const file of [...input.files]) {
+    if (attachments.length >= 3) { error.textContent = 'Attach up to 3 files.'; error.hidden = false; break }
+    if (file.size > 24_000) { error.textContent = file.name + ' is larger than 24 KB.'; error.hidden = false; continue }
+    const text = await file.text()
+    if (!text.trim() || text.includes('\u0000')) { error.textContent = file.name + ' is empty or is not a text file.'; error.hidden = false; continue }
+    attachments.push({ name: file.name, text })
+  }
+  input.value = ''
+  renderChat()
+})
+get('question').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && matchMedia('(hover: hover)').matches) {
+    event.preventDefault()
+    get('ask-form').requestSubmit()
+  }
+})
 get('ask-form').addEventListener('submit', async (event) => {
   event.preventDefault()
   if (submitting || clearing) return
   const field = get('question')
   const errorMessage = get('chat-error')
   const prompt = field.value
+  if (!prompt.trim()) return
   const requestedQuote = quote
   const requestedContext = taskContext
+  const requestedEdit = editing
+  const files = attachments
   submitting = true
   errorMessage.hidden = true
+  if (!requestedEdit) pending = { text: prompt, thread: quote?.thread || (taskContext ? undefined : visibleThread) }
   renderChat()
   try {
-    const result = await api('/ask', 'POST', { prompt, thread: taskContext?.thread, fresh: Boolean(taskContext), replyTo: quote?.id })
-    if (quote === requestedQuote && taskContext === requestedContext) {
+    const result = requestedEdit
+      ? await api('/ask/' + encodeURIComponent(requestedEdit.id), 'PATCH', { prompt })
+      : await api('/ask', 'POST', {
+        prompt, thread: taskContext?.thread, fresh: Boolean(taskContext), replyTo: quote?.id,
+        ...(files.length ? { attachments: files } : {}),
+      })
+    if (quote === requestedQuote && taskContext === requestedContext && editing === requestedEdit) {
       if (field.value === prompt) field.value = ''
       visibleThread = result.thread
       quote = undefined
       taskContext = undefined
+      editing = undefined
+      attachments = []
     }
     await refresh(true)
   } catch (error) {
     errorMessage.textContent = error.message
     errorMessage.hidden = false
   } finally {
+    pending = undefined
     submitting = false
     renderChat()
   }
@@ -596,6 +734,7 @@ get('theme').addEventListener('click', () => {
 
 refresh()
 setInterval(() => { if (!document.hidden) refresh() }, 1000)
+setInterval(tickElapsed, 1000)
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(true) })
 window.addEventListener('online', () => refresh(true))
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

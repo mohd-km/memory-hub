@@ -96,7 +96,12 @@
         </div>
         <label class="sr-only" for="question">Question</label>
         <textarea id="question" name="prompt" rows="2" required maxlength="4000" placeholder="What would you like to ask?"></textarea>
+        <div id="attachments" class="attachments" aria-label="Attached files" hidden></div>
+        <input id="attach-file" type="file" multiple hidden accept=".txt,.md,.markdown,.csv,.json,.log,.yaml,.yml,.xml,.html,.css,.js,.ts,.py,.sh,text/*">
         <div class="chat-actions">
+          <button type="button" class="button secondary attach" id="attach" aria-label="Attach text files" title="Attach text files">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></svg>
+          </button>
           <button type="button" class="button secondary" id="open-history">History</button>
           <button class="button primary" id="send-question" type="submit">Send</button>
         </div>
