@@ -1,0 +1,32 @@
+.workspace-dialog {
+  width: min(38rem, calc(100% - 2rem));
+  max-height: 85dvh;
+  overflow: auto;
+  border: 1px solid currentColor;
+  border-radius: 0.9rem;
+  padding: 1rem;
+  color: CanvasText;
+  background: Canvas;
+}
+.workspace-dialog::backdrop { background: rgb(0 0 0 / 45%); }
+.workspace-dialog > header { display: flex; position: static; justify-content: space-between; align-items: center; gap: .75rem; background: none; }
+.workspace-dialog h2, .workspace-dialog h3 { margin: .4rem 0; }
+.workspace-dialog form, .workspace-actions { display: inline-flex; gap: .35rem; flex-wrap: wrap; align-items: center; }
+.workspace-dialog ul { padding-inline-start: 1.25rem; }
+.workspace-dialog li { margin-block: .35rem; }
+.workspace-dialog form input, .workspace-dialog form select { font: inherit; max-width: 100%; }
+.workspace-button {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  margin: .1rem;
+  padding: .3rem .6rem;
+  border: 1px solid currentColor;
+  border-radius: .55rem;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.workspace-actions[hidden], .workspace-button[hidden] { display: none; }
+.workspace-button:disabled { opacity: .65; cursor: default; }

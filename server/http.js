@@ -5,6 +5,7 @@ import { stat } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { ApiError } from './engine.js'
+import { requireLocal } from './local-features.js'
 
 const mime = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -62,7 +63,7 @@ function allowedRequest(req, host, api) {
 }
 
 export function createHubServer({
-  engine, dist, host = '127.0.0.1', contextHub, contextToken, onError = console.error,
+  engine, dist, host = '127.0.0.1', contextHub, contextToken, local, library, onError = console.error,
 }) {
   const contextAuth = contextToken ? Buffer.from('Bearer ' + contextToken) : null
   const localContext = ['127.0.0.1', '::1', 'localhost'].includes(host)
@@ -103,10 +104,21 @@ export function createHubServer({
   return createServer(async (req, res) => {
     try {
       if (!req.url?.startsWith('/') || req.url.startsWith('//')) throw new ApiError(400, 'Invalid request path.')
-      const pathname = new URL(req.url, 'http://localhost').pathname
+      const url = new URL(req.url, 'http://localhost')
+      const { pathname } = url
       const isApi = pathname.startsWith('/api/')
       if (!allowedRequest(req, host, isApi)) throw new ApiError(403, 'Request origin is not allowed.')
       if (isApi) {
+        const isLocal = pathname === '/api/local' || pathname.startsWith('/api/local/')
+        const isLibrary = pathname.startsWith('/api/library/')
+        if ((local && isLocal) || (library && isLibrary)) {
+          requireLocal(req)
+          const body = req.method === 'GET' ? {} : await readJson(req)
+          const result = isLocal ? await local(req, pathname, body) : await library(req, url, body)
+          res.writeHead(200, { ...securityHeaders, 'Content-Type': jsonType, 'Cache-Control': 'no-store' })
+          res.end(JSON.stringify(result))
+          return
+        }
         if (contextHub && pathname.startsWith('/api/context/')) {
           const supplied = Buffer.from(req.headers.authorization || '')
           // A forwarded request can reach a loopback listener through a public proxy.

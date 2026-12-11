@@ -6,6 +6,11 @@ import { createProvider } from './provider.js'
 import { withRemote } from './remote.js'
 import { demoAnswer, demoContext, demoState } from './demo.js'
 import { createHubServer } from './http.js'
+import { mkdtempSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { localFeatures } from './local-features.js'
+import { createLibrary, libraryRoutes, notionProjects } from './library.js'
 
 const demo = process.argv.includes('--demo')
 if (!demo) {
@@ -29,7 +34,22 @@ const dist = fileURLToPath(new URL('../frontend/dist', import.meta.url))
 const contextHub = demo ? demoContext() : createContextHub({
   directory: fileURLToPath(new URL('../data/context', import.meta.url)),
 })
-const server = createHubServer({ engine, dist, host, contextHub, contextToken: process.env.HUB_CONTEXT_TOKEN })
+const directory = demo ? mkdtempSync(join(tmpdir(), 'memory-demo-'))
+  : fileURLToPath(new URL('../data/local', import.meta.url))
+const library = createLibrary(directory, demo ? {
+  documents: [{ title: 'Desk setup', markdown: 'Check lighting and adjust the monitor height.' }],
+  projects: [{ title: 'Reading shelf', markdown: 'Collect books for a small lending shelf.' }],
+} : {})
+const local = localFeatures({
+  app: 'memory', directory, demo,
+  ideaRows: () => [...engine.snapshot().tasks, ...library.list('documents'), ...library.list('projects')],
+  verifySubject: ({ surface, subjectId }) => !!library.resolve(surface + 's', subjectId),
+})
+const notion = notionProjects(demo ? {} : {
+  token: process.env.NOTION_TOKEN, sourceId: process.env.NOTION_DATA_SOURCE_ID,
+})
+const server = createHubServer({ engine, dist, host, contextHub, local,
+  library: libraryRoutes(library, notion), contextToken: process.env.HUB_CONTEXT_TOKEN })
 const tick = () => engine.tick().catch((error) => {
   clearInterval(worker)
   console.error('Queue stopped after an unexpected error. Check the store and restart.', error)

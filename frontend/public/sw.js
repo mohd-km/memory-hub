@@ -1,4 +1,4 @@
-const shell = 'daily-ai-hub-shell-v1'
+const shell = 'daily-ai-hub-shell-v2'
 const initial = ['/icon.svg', '/app.webmanifest', '/icon-192.png', '/icon-512.png']
 
 async function cachePage(response) {

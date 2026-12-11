@@ -1,3 +1,5 @@
+import { bindComposer, callbackControl, hubButton, ideaButton, setComposerText } from './workspace-ui.js'
+import { mountLibrary } from './library.js'
 import '@fontsource-variable/inter'
 import DOMPurify from 'dompurify'
 import { marked } from 'marked'
@@ -12,7 +14,6 @@ const groups = [
   ['running', 'No jobs running.'],
   ['queued', 'Nothing in the queue.'],
   ['failed', 'No failed jobs.'],
-  ['completed', 'No completed jobs yet.'],
 ]
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -661,12 +662,25 @@ get('attach-file').addEventListener('change', async (event) => {
   input.value = ''
   renderChat()
 })
-get('question').addEventListener('keydown', (event) => {
-  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && matchMedia('(hover: hover)').matches) {
-    event.preventDefault()
-    get('ask-form').requestSubmit()
-  }
-})
+bindComposer(get('question'), get('ask-form'), 'memory:ask')
+get('ask-tools').append(
+  ideaButton(text => { setComposerText(get('question'), text); get('question').focus() }),
+  callbackControl('ask'),
+)
+const todayCallback = callbackControl('hub')
+const updateCallbackVisibility = () => { todayCallback.hidden = /^#(documents|projects)(?:\/|$)/.test(location.hash) }
+window.addEventListener('hashchange', updateCallbackVisibility)
+updateCallbackVisibility()
+get('library-nav').append(hubButton('memory', text => {
+  location.hash = ''
+  const field = get('task-title')
+  field.value = text
+  requestAnimationFrame(() => field.focus())
+}), ideaButton(text => {
+  openChat('general')
+  setComposerText(get('question'), text)
+}), todayCallback)
+mountLibrary(get('today-page'), get('library-page'))
 get('ask-form').addEventListener('submit', async (event) => {
   event.preventDefault()
   if (submitting || clearing) return
@@ -690,7 +704,7 @@ get('ask-form').addEventListener('submit', async (event) => {
         ...(files.length ? { attachments: files } : {}),
       })
     if (quote === requestedQuote && taskContext === requestedContext && editing === requestedEdit) {
-      if (field.value === prompt) field.value = ''
+      if (field.value === prompt) setComposerText(field, '')
       visibleThread = result.thread
       quote = undefined
       taskContext = undefined

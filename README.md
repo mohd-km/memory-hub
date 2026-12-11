@@ -12,7 +12,7 @@ The standalone edition grew out of the daily task and approval hub in the [Digit
 
 ## What it does
 
-- **One-page mobile PWA with Ask and Send split:** Tasks, Approvals, Running, Queued, Failed, and Completed sections in a layout that installs to your phone home screen. Each open task has a clear split between `Send` (hand the task to the agent to execute end to end) and `Ask` (open a question about the task without kicking off execution). Filter across sections by category pillar and contextual sub-tags, or collapse and expand all four job queues from the Hub header. On phones, the top bar stays visible as you scroll.
+- **One-page mobile PWA with Ask and Send split:** Tasks and four Hub states (Waiting, Running, Queued, and Failed) in a layout that installs to your phone home screen. Each open task has a clear split between `Send` (hand the task to the agent to execute end to end) and `Ask` (open a question about the task without kicking off execution). Filter across sections by category pillar and contextual sub-tags, or collapse and expand all four job queues from the Hub header. On phones, the top bar stays visible as you scroll.
 - **Unified Input Engine composer:** Send questions to your configured CLI agent or LLM API key with live delivery ticks (`Sent`, `Working on it` with elapsed timer, `Answered`, `Not answered`), full-screen History, quoted replies, inline editing for your latest sent message, one-tap Retry on failed turns, text file attachments (up to 3 files, 24 KB each), and two-tap Clear.
 - **Diagnose-first failure recovery:** When a running task is interrupted by a restart or crash, the Hub guards against blind retries that could duplicate partial work. Click `Diagnose` first to check what already happened, then choose `Continue remaining`, `Mark done`, or `Retry` based on the verdict (`Already done`, `Partly done`, `Safe to retry`, or `Unclear`).
 - **Five inline approval controls, grouped by action type:** Waiting cards separate into `Decisions & Codes` (`Approve` with high-contrast green confirmation and digits-only `Code` OTP input) and `Actions & Questions` (`Action` external link + Done, `Choice` option picker, and `Input` inline reply), each with a context popover.
@@ -155,3 +155,47 @@ Set `PROVIDER_ORDER=claude,codex,gemini,openai,ollama` in `.env` to try provider
 ### Remote workers
 
 Copy `nodes.example.json` to a private file and set `NODES_CONFIG` to its path. Put each node's URL and token environment variable name in the file, and set that token in the hub's `.env`. On the worker machine, configure the same value as `WORKER_TOKEN`, configure its providers, then run `npm run worker`. `WORKER_HOST`, `WORKER_PORT` and `WORKER_CONCURRENCY` control its listener and capacity. The hub checks free memory and slots before dispatching. If no node is available it runs locally. An uncertain dispatch is reported as a failure so a job is not silently run twice. Use an authenticated HTTPS reverse proxy or a trusted private network; the worker defaults to loopback and its bearer token must remain secret.
+
+## Local Hub, Ideas and callbacks
+
+Open **Local Hub** to add and track short tasks. The destination app can move a
+task between Waiting, Queued, Running and Failed, or mark it Done, or open its title in
+that app's draft form. Opening a draft leaves submission to you. Choose a
+destination explicitly or let Auto route by the task's verbs. Mixed or
+unmatched tasks go to Memory when sharing is enabled.
+
+The app keeps its own board by default. To share the board between compatible
+local apps, create a directory for your user and point each app's
+`LOCAL_HUB_DIR` at the same absolute path. Only task titles, routing fields,
+statuses and callback request records are shared. Existing app workflows keep
+their own storage and can run independently.
+
+The **Ideas** lightbulb opens a batch of up to five suggestions. Select one to
+fill the input, dismiss it to replenish the tray, or ask for five more. The local feed uses a finite catalog and
+remembers issued suggestions across restarts and filters similar suggestions against the app’s current work. Split lines with Shift+Enter.
+On a desktop keyboard, Enter submits. Ctrl+Enter or Command+Enter also submits.
+Draft text stays in the browser tab until submission.
+
+On a POSIX host, setting `LOCAL_HUB_DIR` exposes **Call me**. A click stores an
+explicit request for the local callback worker. Its app context contains only
+the app name, surface and optional record ID. The worker's separate adapter
+handles the user's designated destination. Repeat clicks for the same context
+return its existing status across restarts. Keep the callback records intact
+and use a local filesystem that supports hard links and directory fsync. In
+demo mode, this button only records a simulated request.
+
+## Documents and Projects
+
+Use **Documents** to write, read and edit Markdown in a full-page view.
+The resolver checks ID, exact title, then slug, and asks you to choose by ID
+if several records match. After a successful online visit, the same browser
+can reopen cached records offline. **Ask** finds matching passages in the
+current record using local search. **Modify** keeps an unsaved browser draft
+and checks its revision when you explicitly save to the running app.
+If a record changes elsewhere, copy your draft before discarding it to reload
+the current revision.
+
+**Projects** stores local project notes. To also read project titles from
+Notion, set `NOTION_TOKEN` and `NOTION_DATA_SOURCE_ID` in your local server
+configuration. Share the data source with the integration. The token stays
+on the server. Open Projects to refresh the read-only snapshot. **Sync Notion projects** refreshes it on demand, and the saved list remains available offline.

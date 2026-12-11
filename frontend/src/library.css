@@ -1,0 +1,20 @@
+.shell.library-page { max-width: 52rem; padding-block: 1.25rem 3rem; }
+.library-page[hidden], #today-page[hidden] { display: none; }
+.library-page form { display: flex; flex-wrap: wrap; align-items: start; gap: .5rem; margin-block: 1rem; }
+.library-page input, .library-page textarea {
+  max-width: 100%;
+  color: inherit;
+  background: transparent;
+  padding: .5rem;
+  font: inherit;
+  border: 1px solid currentColor;
+  border-radius: .4rem;
+}
+.library-page textarea { width: 100%; }
+.library-page article { overflow-wrap: anywhere; }
+.library-page article pre { white-space: pre-wrap; }
+.library-page blockquote { white-space: pre-wrap; }
+.library-page li { margin-block: .45rem; }
+.library-page a { color: inherit; }
+.library-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.library-nav a { color: inherit; }
