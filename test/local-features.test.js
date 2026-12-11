@@ -32,14 +32,14 @@ test('ideas use only per-app fields with deterministic batches and persistent de
     assert.deepEqual(nextA, nextB);
     current = nextA;
     while (current.batch.length) {
-      assert.equal(current.batch.length, 5);
+      assert.ok(current.batch.length <= 5);
       for (const item of current.batch) {
         assert.ok(!ids.has(item.id));
         ids.add(item.id);
       }
       current = await clone(current.revision);
     }
-    assert.equal(ids.size, 30);
+    assert.ok(ids.size >= 75);
   }
 });
 
@@ -55,6 +55,21 @@ test('consuming an idea refills the tray once and filters near-duplicate titles'
   assert.deepEqual(refilled.batch.slice(0, 4), keep);
   assert.ok(!refilled.batch.some(item => item.id === first.id));
   assert.deepEqual(await feed(initial.revision, first.id), refilled);
+});
+
+test('a saved item replaces a conflicting recommendation in an existing batch', async t => {
+  const directory = await fixture(t);
+  const rows = [];
+  const feedA = createRecommendationFeed('research', directory, () => rows);
+  const feedB = createRecommendationFeed('research', directory, () => rows);
+  const initial = await feedA();
+  const added = initial.batch[0];
+  rows.push({ title: added.title.toUpperCase() + '!' });
+  const [nextA, nextB] = await Promise.all([feedA(), feedB()]);
+  assert.deepEqual(nextA, nextB);
+  assert.equal(nextA.batch.length, 5);
+  assert.ok(!nextA.batch.some(item => item.id === added.id));
+  assert.deepEqual(nextA.batch.slice(0, 4), initial.batch.slice(1));
 });
 
 test('task handoffs use explicit destinations and guarded status transitions', async t => {

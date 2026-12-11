@@ -7,14 +7,23 @@ const fields = {
   research: ['title', 'topic'],
 };
 const themes = [
-  'Accessibility', 'Backups', 'Budgeting', 'Calendars', 'Energy', 'Gardening',
-  'Learning', 'Reading', 'Recipes', 'Travel',
+  'Accessibility', 'Backups', 'Birdwatching', 'Budgeting', 'Calendars', 'Classrooms',
+  'Clothing repair', 'Community events', 'Composting', 'Cooking', 'Cycling',
+  'Data quality', 'Desk ergonomics', 'Energy', 'Equipment loans', 'File naming',
+  'Gardening', 'Household repairs', 'Language practice', 'Learning', 'Libraries',
+  'Meeting notes', 'Music practice', 'Neighbourhood maps', 'Open data',
+  'Paper recycling', 'Personal archives', 'Photography', 'Public transport',
+  'Rainwater reuse', 'Reading', 'Recipes', 'Reusable packaging', 'Seed swaps',
+  'Shared workspaces', 'Shopping lists', 'Sports clubs', 'Study groups',
+  'Travel', 'Tree cover', 'Urban noise', 'Volunteer shifts', 'Walking routes',
+  'Water conservation', 'Weather records', 'Workshop safety',
 ];
 const formats = {
   memory: [
     ['checklist', 'Write a checklist for'],
     ['reference notes', 'Collect useful references for'],
     ['review questions', 'Write questions to review'],
+    ['starter project', 'Outline a small project for'],
   ],
   build: [
     ['tracker', 'Build a local tracker for'],
@@ -48,29 +57,48 @@ function overlaps(value, other) {
     && shared.length / (left.size + right.size - shared.length) >= 0.5;
 }
 
-export function suggestions(app, rows, seen = [], limit = 5) {
-  const values = rows.flatMap(row => fields[app].flatMap(field =>
-    typeof row[field] === 'string' ? [normalize(row[field].slice(0, 1000))] : []));
-  const existing = new Set(values.filter(Boolean));
-  const excluded = new Set(seen);
-  const selected = [];
-  const count = theme => values.filter(value => value.split(' ').includes(normalize(theme))).length;
+function workspaceValues(app, rows) {
+  return rows.flatMap(row => fields[app].flatMap(field =>
+    typeof row[field] === 'string' ? [normalize(row[field].slice(0, 1000))] : []
+  )).filter(Boolean);
+}
+
+function conflicts(item, existing) {
+  const title = normalize(item.title);
+  const prompt = normalize(item.prompt);
+  return existing.some(value => overlaps(value, title) || value === prompt);
+}
+
+function catalog(app, values) {
+  const count = theme => {
+    const phrase = ` ${normalize(theme)} `;
+    return values.filter(value => ` ${value} `.includes(phrase)).length;
+  };
   const orderedThemes = [...themes].sort((a, b) => count(b) - count(a) || a.localeCompare(b, 'en'));
-  for (const [index, [suffix, lead]] of formats[app].entries()) {
-    for (const theme of orderedThemes) {
-      const title = theme + ' ' + suffix;
-      const id = app + '-' + index + '-' + normalize(theme);
-      const prompt = lead + ' ' + theme.toLowerCase() + '.';
-      const titleKey = normalize(title);
-      const promptKey = normalize(prompt);
-      if (excluded.has(id) || [...existing].some(value =>
-        overlaps(value, titleKey) || value === promptKey)) continue;
-      selected.push({ id, title, prompt });
-      existing.add(titleKey);
-      if (selected.length === limit) return selected;
-    }
+  return formats[app].flatMap(([suffix, lead], index) => orderedThemes.map(theme => ({
+    id: app + '-' + index + '-' + normalize(theme).replaceAll(' ', '-'),
+    title: theme + ' ' + suffix,
+    prompt: lead + ' ' + theme.toLowerCase() + '.',
+  })));
+}
+
+function selectIdeas(app, values, seen, limit) {
+  if (limit <= 0) return [];
+  const candidates = catalog(app, values);
+  const excluded = new Set(seen);
+  const existing = values.concat(candidates.filter(item => excluded.has(item.id)).map(item => normalize(item.title)));
+  const selected = [];
+  for (const item of candidates) {
+    if (excluded.has(item.id) || conflicts(item, existing)) continue;
+    selected.push(item);
+    existing.push(normalize(item.title));
+    if (selected.length === limit) break;
   }
   return selected;
+}
+
+export function suggestions(app, rows, seen = [], limit = 5) {
+  return selectIdeas(app, workspaceValues(app, rows), seen, limit);
 }
 
 export function createRecommendationFeed(app, directory, rows) {
@@ -87,16 +115,16 @@ export function createRecommendationFeed(app, directory, rows) {
   }
 
   return async function currentBatch(expectedRevision, consumedId) {
-    const context = await rows();
     while (true) {
       const current = latest();
+      const values = workspaceValues(app, await rows());
+      if (latest().revision !== current.revision) continue;
+
       const refreshed = consumedId === undefined && expectedRevision === current.revision;
-      const consumed = consumedId !== undefined && current.batch.some(item => item.id === consumedId);
-      const keep = refreshed ? [] : current.batch.filter(item => item.id !== consumedId);
-      const added = keep.length < 5
-        ? suggestions(app, context, current.seen, 5 - keep.length)
-        : [];
-      if (current.revision >= 0 && !added.length && !consumed && (!refreshed || !current.batch.length)) {
+      const keep = refreshed ? [] : current.batch.filter(item =>
+        item.id !== consumedId && !conflicts(item, values));
+      const added = selectIdeas(app, values, current.seen, 5 - keep.length);
+      if (current.revision >= 0 && !added.length && keep.length === current.batch.length) {
         return { batch: current.batch, revision: current.revision };
       }
       const batch = [...keep, ...added];
