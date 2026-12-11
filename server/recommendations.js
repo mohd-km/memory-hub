@@ -75,11 +75,16 @@ function catalog(app, values) {
     return values.filter(value => ` ${value} `.includes(phrase)).length;
   };
   const orderedThemes = [...themes].sort((a, b) => count(b) - count(a) || a.localeCompare(b, 'en'));
-  return formats[app].flatMap(([suffix, lead], index) => orderedThemes.map(theme => ({
-    id: app + '-' + index + '-' + normalize(theme).replaceAll(' ', '-'),
-    title: theme + ' ' + suffix,
-    prompt: lead + ' ' + theme.toLowerCase() + '.',
-  })));
+  const types = formats[app];
+  return types.flatMap((_, pass) => orderedThemes.map((theme, position) => {
+    const index = app === 'memory' ? (pass + position) % types.length : pass;
+    const [suffix, lead] = types[index];
+    return {
+      id: app + '-' + index + '-' + normalize(theme).replaceAll(' ', '-'),
+      title: theme + ' ' + suffix,
+      prompt: lead + ' ' + theme.toLowerCase() + '.',
+    };
+  }));
 }
 
 function selectIdeas(app, values, seen, limit) {

@@ -20,6 +20,7 @@ test('ideas use only per-app fields with deterministic batches and persistent de
     const first = suggestions(app, rows);
     assert.equal(first.length, 5);
     assert.match(first[0].title, /^Travel/);
+    if (app === 'memory') assert.ok(first.some(item => item.title.endsWith('starter project')));
     assert.deepEqual(first, suggestions(app, [{ [field]: 'Travel' }]));
     assert.ok(!suggestions(app, [{ [field]: first[0].title + '!' }]).some(item => item.id === first[0].id));
     const feed = createRecommendationFeed(app, directory, () => rows);
