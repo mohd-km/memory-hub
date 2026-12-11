@@ -18,3 +18,20 @@
 .library-page a { color: inherit; }
 .library-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
 .library-nav a { color: inherit; }
+
+.shell.library-page[data-library="documents"] {
+  width: 100%;
+  max-width: none;
+  min-height: calc(100dvh - 7rem);
+  margin: 0;
+  padding-inline: max(1rem, calc((100% - 52rem) / 2));
+  color: #29261e;
+  background: #fbf7ed;
+}
+.library-page[data-library="documents"] h1 {
+  font-family: Georgia, serif;
+  font-weight: 500;
+}
+.library-page[data-library="documents"] article { max-width: 70ch; }
+.library-page[data-library="documents"] textarea { min-height: 12rem; }
+.library-page[data-library="documents"] .button.secondary { color: #29261e; background: #fffaf0; }

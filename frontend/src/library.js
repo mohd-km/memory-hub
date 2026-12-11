@@ -25,6 +25,7 @@ export function mountLibrary(home, page) {
     page.hidden = !match;
     if (!match) { active = undefined; page.replaceChildren(); return; }
     const [, name, id] = match;
+    page.dataset.library = name;
     const heading = node('h1', label(name));
     const status = node('p', 'Loading…');
     status.setAttribute('role', 'status');
