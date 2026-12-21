@@ -63,7 +63,8 @@ function allowedRequest(req, host, api) {
 }
 
 export function createHubServer({
-  engine, dist, host = '127.0.0.1', contextHub, contextToken, local, library, onError = console.error,
+  engine, dist, host = '127.0.0.1', contextHub, contextToken, local, library,
+  liveEventRing, providerPolicy, fastRead, onError = console.error,
 }) {
   const contextAuth = contextToken ? Buffer.from('Bearer ' + contextToken) : null
   const localContext = ['127.0.0.1', '::1', 'localhost'].includes(host)
@@ -76,6 +77,23 @@ export function createHubServer({
       ['POST', /^\/api\/context\/preview$/, (_, body) => contextHub.previewImplicitHandoff(body)],
       ['POST', /^\/api\/context\/handoff$/, (_, body) => contextHub.buildHandoffBrief(body)],
     ] : []),
+    ...(liveEventRing ? [
+      ['GET', /^\/api\/live-events\/recent$/, () => ({ lastId: liveEventRing.lastId, capacity: liveEventRing.capacity, events: liveEventRing.recent(50) })],
+    ] : []),
+    ...(providerPolicy ? [
+      ['GET', /^\/api\/providers\/policy$/, () => providerPolicy.snapshot()],
+      ['PATCH', /^\/api\/providers\/policy\/([\w-]+)$/, (id, body) => ({
+        provider: providerPolicy.setState(id, body.state, body),
+        policy: providerPolicy.snapshot(),
+      })],
+    ] : []),
+    ...(fastRead ? [
+      ['GET', /^\/api\/fast-read$/, (_, __, url) => {
+        const q = url?.searchParams.get('q')
+        return q ? fastRead.tryFastRead(q) : fastRead.readSummary()
+      }],
+      ['POST', /^\/api\/fast-read$/, (_, body) => fastRead.tryFastRead(body.query ?? body.prompt ?? '')],
+    ] : []),
     ['GET', /^\/api\/state$/, () => engine.snapshot()],
     ['GET', /^\/api\/approvals\/([\w-]+)$/, (id) => engine.approval(id)],
     ['POST', /^\/api\/track$/, (_, body) => engine.trackStart(body), 201],
@@ -86,11 +104,15 @@ export function createHubServer({
     ['POST', /^\/api\/tasks\/([\w-]+)\/send$/, (id) => engine.sendTask(id), 202],
     ['POST', /^\/api\/batches$/, () => engine.answerAll(), 202],
     ['POST', /^\/api\/ask$/, (_, body) => {
-      const { id, thread } = engine.ask(body)
-      return { id, thread }
+      if (body.allowFastRead === true && fastRead) {
+        const instant = fastRead.tryFastRead(body.prompt)
+        if (instant.matched) return { fastRead: true, zeroToken: true, ...instant }
+      }
+      const { id, thread, scopeKey } = engine.ask(body)
+      return { id, thread, ...(scopeKey ? { scopeKey } : {}) }
     }, 202],
     ['PATCH', /^\/api\/ask\/([\w-]+)$/, (id, body) => engine.editAsk(id, body), 202],
-    ['DELETE', /^\/api\/threads$/, () => engine.clearThreads()],
+    ['DELETE', /^\/api\/threads$/, (_, body) => engine.clearThreads(body)],
     ['POST', /^\/api\/approvals$/, (_, body) => engine.addApproval(body), 201],
     ['POST', /^\/api\/approvals\/([\w-]+)\/resolve$/, (id, body) => engine.resolveApproval(id, body)],
     ['POST', /^\/api\/jobs\/([\w-]+)\/retry$/, (id, body) => engine.retry(id, body), 202],
@@ -109,6 +131,10 @@ export function createHubServer({
       const isApi = pathname.startsWith('/api/')
       if (!allowedRequest(req, host, isApi)) throw new ApiError(403, 'Request origin is not allowed.')
       if (isApi) {
+        if (liveEventRing && req.method === 'GET' && (pathname === '/api/events/stream' || pathname === '/api/live-events')) {
+          liveEventRing.handleSse(req, res, { headers: securityHeaders, sinceId: url.searchParams.get('since') })
+          return
+        }
         const isLocal = pathname === '/api/local' || pathname.startsWith('/api/local/')
         const isLibrary = pathname.startsWith('/api/library/')
         if ((local && isLocal) || (library && isLibrary)) {
@@ -132,9 +158,10 @@ export function createHubServer({
         const route = routes.find(([method, pattern]) => req.method === method && pattern.test(pathname))
         if (!route) throw new ApiError(404, 'Unknown API route.')
         const [, pattern, handler, status = 200] = route
-        const bodyless = req.method === 'GET' || (req.method === 'DELETE' && pathname === '/api/threads')
+        const hasJsonBody = req.headers['content-type']?.split(';')[0].trim().toLowerCase() === 'application/json'
+        const bodyless = req.method === 'GET' || (req.method === 'DELETE' && pathname === '/api/threads' && !hasJsonBody)
         const body = bodyless ? {} : await readJson(req)
-        const result = handler(pathname.match(pattern)[1], body)
+        const result = handler(pathname.match(pattern)[1], body, url)
         res.writeHead(status, { ...securityHeaders, 'Content-Type': jsonType, 'Cache-Control': 'no-store' })
         res.end(JSON.stringify(result))
         return

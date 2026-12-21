@@ -85,6 +85,51 @@ function panel(title) {
   return { dialog, body };
 }
 
+export function confirmModal({
+  title = 'Confirm action',
+  message = 'Are you sure you want to continue?',
+  confirmLabel = 'Confirm',
+  cancelLabel = 'Cancel',
+  danger = false,
+} = {}) {
+  return new Promise(resolve => {
+    const dialog = node('dialog');
+    dialog.className = 'workspace-dialog confirm-dialog';
+    dialog.setAttribute('aria-label', title);
+    const heading = node('header');
+    heading.append(node('h2', title));
+    const body = node('p', message);
+    const actions = node('div');
+    actions.className = 'confirm-actions';
+    let settled = false;
+    const finish = value => {
+      if (settled) return;
+      settled = true;
+      if (dialog.open) dialog.close();
+      resolve(value);
+    };
+    const cancel = button(cancelLabel, () => finish(false));
+    const confirm = button(confirmLabel, () => finish(true));
+    if (danger) confirm.classList.add('danger');
+    actions.append(cancel, confirm);
+    dialog.append(heading, body, actions);
+    dialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      finish(false);
+    });
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) finish(false);
+    });
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      if (!settled) finish(false);
+    }, { once: true });
+    document.body.append(dialog);
+    dialog.showModal();
+    confirm.focus();
+  });
+}
+
 export function ideaButton(choose) {
   const control = button('Ideas', () => {
     const { dialog, body } = panel('Ideas');
@@ -153,8 +198,9 @@ export function callbackControl(surface, subjectId) {
 }
 
 export function hubButton(app, openDraft) {
-  return button('Local Hub', () => {
+  const control = button('Local Hub', () => {
     const { dialog, body } = panel('Local Hub');
+    dialog.dataset.hubDialog = 'true';
     const form = node('form');
     const title = node('input');
     title.setAttribute('aria-label', 'Task title');
@@ -243,4 +289,6 @@ export function hubButton(app, openDraft) {
     }).catch(() => {});
     void refresh();
   });
+  control.dataset.hubControl = 'true';
+  return control;
 }

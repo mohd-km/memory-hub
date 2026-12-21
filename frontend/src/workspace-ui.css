@@ -30,3 +30,7 @@
 }
 .workspace-actions[hidden], .workspace-button[hidden] { display: none; }
 .workspace-button:disabled { opacity: .65; cursor: default; }
+.confirm-dialog { width: min(26rem, calc(100% - 2rem)); }
+.confirm-dialog p { margin: .75rem 0 1rem; line-height: 1.5; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: .5rem; }
+.workspace-button.danger { border-color: #863f36; color: #863f36; }

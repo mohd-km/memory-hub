@@ -3,6 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 export function demoState(now = Date.now()) {
   const minute = 60_000
+  const day = 24 * 60 * minute
   return {
     tasks: [
       { id: 'notes', title: 'Summarise the workshop notes', status: 'open', category: 'research', subTag: 'notes', createdAt: now - 18 * minute },
@@ -13,11 +14,11 @@ export function demoState(now = Date.now()) {
       { id: 'outline', title: 'Outline the next newsletter', status: 'ready', category: 'network', subTag: 'writing', createdAt: now - 120 * minute, jobId: 'completed' },
     ],
     approvals: [
-      { id: 'demo-code', type: 'code', category: 'operations', subTag: 'access', title: 'Enter the sample access code', detail: 'Use 042715 to try the code field.', createdAt: now },
-      { id: 'demo-approve', type: 'approve', category: 'operations', subTag: 'agenda', title: 'Review the workshop agenda', detail: 'Approve the draft or send it back.', createdAt: now },
-      { id: 'demo-action', type: 'action', category: 'network', subTag: 'writing', title: 'Read the newsletter outline', detail: 'Open the draft and mark it done when you finish.', target: '/#completed', createdAt: now },
-      { id: 'demo-choice', type: 'choice', category: 'research', subTag: 'notes', title: 'Choose a recap format', detail: 'Pick the shape of the workshop recap.', options: ['Short memo', 'Checklist', 'One-page brief'], createdAt: now },
-      { id: 'demo-input', type: 'input', category: 'operations', subTag: 'logistics', title: 'Add a note for the studio checklist', detail: 'What should go in the first box?', createdAt: now },
+      { id: 'demo-code', type: 'code', blocker: 'auth_gate', category: 'operations', subTag: 'access', title: 'Enter the sample access code', detail: 'Use 042715 to try the code field.', createdAt: now, expiresAt: now + 7 * day },
+      { id: 'demo-approve', type: 'approve', blocker: 'high_stakes_choice', category: 'operations', subTag: 'agenda', title: 'Review the workshop agenda', detail: 'Approve the draft or send it back.', createdAt: now, expiresAt: now + 7 * day },
+      { id: 'demo-action', type: 'action', blocker: 'outward_comms', category: 'network', subTag: 'writing', title: 'Read the newsletter outline', detail: 'Open the draft and mark it done when you finish.', target: '/#completed', createdAt: now, expiresAt: now + 7 * day },
+      { id: 'demo-choice', type: 'choice', blocker: 'high_stakes_choice', category: 'research', subTag: 'notes', title: 'Choose a recap format', detail: 'Pick the shape of the workshop recap.', options: ['Short memo', 'Checklist', 'One-page brief'], createdAt: now, expiresAt: now + 7 * day },
+      { id: 'demo-input', type: 'input', blocker: 'spend', category: 'operations', subTag: 'logistics', title: 'Confirm moving supply budget', detail: 'What should go in the first box and what is the budget cap?', createdAt: now, expiresAt: now + 7 * day },
     ],
     jobs: [
       { id: 'running', taskId: 'checklist', category: 'operations', subTag: 'logistics', title: 'Draft a checklist for the studio move', prompt: 'Draft a checklist for the studio move', lane: 'fast', status: 'running', createdAt: now - 12 * minute, updatedAt: now },

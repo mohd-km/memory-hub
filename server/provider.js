@@ -93,23 +93,56 @@ export function createSingleProvider(env = process.env, request = globalThis.fet
 }
 
 // An explicit order enables independent provider configurations and cooldowns.
-export function createProvider(env = process.env, request = globalThis.fetch, { run = runCli, now = Date.now } = {}) {
-  if (!env.PROVIDER_ORDER?.trim()) return createSingleProvider(env, request)
-  const order = env.PROVIDER_ORDER.split(',').map(x => x.trim().toLowerCase()).filter(Boolean)
+// When a 3-state providerPolicy is supplied, Active providers run first, Reserve providers
+// serve as fallback, Off providers are skipped, and soonest-reset metadata is tracked.
+export function createProvider(env = process.env, request = globalThis.fetch, { run = runCli, now = Date.now, policy } = {}) {
+  if (!policy && !env.PROVIDER_ORDER?.trim()) return createSingleProvider(env, request)
+  const order = env.PROVIDER_ORDER
+    ? env.PROVIDER_ORDER.split(',').map(x => x.trim().toLowerCase()).filter(Boolean)
+    : policy.list().map(item => item.id)
   const cooldowns = new Map()
+
+  async function invokeProvider(id, job) {
+    if (['claude', 'codex'].includes(id) || (id === 'gemini' && !env.GEMINI_API_KEY)) {
+      return await run(job.messages.map(m => `${m.role}: ${m.content}`).join('\n\n'), { env: { ...env, CLI_AGENT: id } })
+    }
+    const name = ({ openai: 'openai-compatible', anthropic: 'anthropic', gemini: 'gemini', ollama: 'ollama' })[id]
+    if (!name) throw new Error('Unsupported provider')
+    const prefix = id.toUpperCase()
+    const config = { ...env, CLI_AGENT: '', LLM_PROVIDER: name, LLM_API_KEY: env[prefix + '_API_KEY'] || '', LLM_MODEL: env[prefix + '_MODEL'] || '', LLM_THINK_MODEL: env[prefix + '_THINK_MODEL'] || '', LLM_BASE_URL: env[prefix + '_BASE_URL'] || '' }
+    return await createSingleProvider(config, request)(job)
+  }
+
   return async job => {
     const failures = []
+    if (policy) {
+      const tried = []
+      while (true) {
+        const pick = policy.select({ exclude: tried })
+        if (!pick.selected) {
+          const reset = pick.soonestReset
+          const resetNote = reset ? ` Soonest reset: ${reset.label} in ${Math.max(1, Math.round(reset.waitMs / 1000))}s.` : ''
+          throw new Error((failures.length ? 'All providers failed: ' + failures.join('; ') : 'No active or reserve providers available.') + resetNote)
+        }
+        const id = pick.selected.id
+        tried.push(id)
+        try {
+          const answer = await invokeProvider(id, job)
+          policy.recordSuccess(id)
+          return answer
+        } catch (error) {
+          const waitMs = Number.isFinite(error.retryAfterMs) ? error.retryAfterMs : error.status === 429 ? 60000 : 10000
+          const until = now() + waitMs
+          policy.recordCooldown(id, { until, resetAt: error.status === 429 ? until : undefined, error: error.message })
+          failures.push(id + ': ' + error.message)
+        }
+      }
+    }
+
     for (const id of order) {
       if ((cooldowns.get(id) || 0) > now()) { failures.push(id + ': cooling down'); continue }
       try {
-        if (['claude', 'codex'].includes(id) || (id === 'gemini' && !env.GEMINI_API_KEY)) {
-          return await run(job.messages.map(m => `${m.role}: ${m.content}`).join('\n\n'), { env: { ...env, CLI_AGENT: id } })
-        }
-        const name = ({ openai: 'openai-compatible', anthropic: 'anthropic', gemini: 'gemini', ollama: 'ollama' })[id]
-        if (!name) throw new Error('Unsupported provider')
-        const prefix = id.toUpperCase()
-        const config = { ...env, CLI_AGENT: '', LLM_PROVIDER: name, LLM_API_KEY: env[prefix + '_API_KEY'] || '', LLM_MODEL: env[prefix + '_MODEL'] || '', LLM_THINK_MODEL: env[prefix + '_THINK_MODEL'] || '', LLM_BASE_URL: env[prefix + '_BASE_URL'] || '' }
-        return await createSingleProvider(config, request)(job)
+        return await invokeProvider(id, job)
       } catch (error) {
         cooldowns.set(id, now() + (Number.isFinite(error.retryAfterMs) ? error.retryAfterMs : error.status === 429 ? 60000 : 10000))
         failures.push(id + ': ' + error.message)
