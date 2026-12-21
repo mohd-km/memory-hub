@@ -10,10 +10,12 @@ export function chatMessages(jobs) {
   return jobs.filter(job => job.thread && !job.deletedAt).reverse().flatMap(job => [
     {
       id: job.id + ':user', jobId: job.id, thread: job.thread, role: 'user', text: job.prompt, replyTo: job.replyTo,
+      ...(job.scopeKey ? { scopeKey: job.scopeKey } : {}),
       ...(job.attachments ? { attachments: job.attachments } : {}), ...(job.editedAt ? { edited: true } : {}),
     },
     ...(job.status === 'completed' ? [{
       id: job.id + ':assistant', jobId: job.id, thread: job.thread, role: 'assistant', text: job.answer,
+      ...(job.scopeKey ? { scopeKey: job.scopeKey } : {}),
     }] : []),
   ])
 }

@@ -1,11 +1,11 @@
 import DOMPurify from 'dompurify';
 import { marked } from 'marked';
-import { bindComposer, button, callbackControl, loadLocal, node, request, saveLocal } from './workspace-ui.js';
+import { bindComposer, button, callbackControl, confirmModal, loadLocal, node, request, saveLocal } from './workspace-ui.js';
 import './library.css';
 
 import { askDocument, resolveDocument } from '../../src/library-model.js';
 
-export function mountLibrary(home, page) {
+export function mountLibrary(home, page, { onOpenChat } = {}) {
   let generation = 0;
   let active;
   const label = name => name === 'documents' ? 'Documents' : 'Projects';
@@ -21,8 +21,17 @@ export function mountLibrary(home, page) {
   async function render() {
     const version = ++generation;
     const match = /^#(documents|projects)(?:\/(new|[a-f0-9-]{36}))?$/.exec(location.hash);
+    const recordOpen = Boolean(match && match[2]);
     home.hidden = !!match;
     page.hidden = !match;
+    for (const control of document.querySelectorAll('[data-hub-control]')) {
+      control.hidden = recordOpen;
+    }
+    if (recordOpen) {
+      for (const dialog of document.querySelectorAll('dialog[data-hub-dialog]')) {
+        if (dialog.open) dialog.close();
+      }
+    }
     if (!match) { active = undefined; page.replaceChildren(); return; }
     const [, name, id] = match;
     page.dataset.library = name;
@@ -160,7 +169,19 @@ export function mountLibrary(home, page) {
       answers.replaceChildren(...(passages.length ? passages.map(text => node('blockquote', text)) :
         [node('p', 'No matching passage. Try a word used in the record.')]));
     });
-    page.append(callbackControl(name === 'documents' ? 'document' : 'project', row.id), article, form, answers);
+    const scopeKey = (name === 'documents' ? 'document:' : 'project:') + row.id;
+    const scopedChatButton = onOpenChat
+      ? button(name === 'documents' ? 'Scoped document chat' : 'Scoped project chat', () => {
+        onOpenChat(scopeKey, { scopeKey, scopeTitle: row.title });
+      })
+      : null;
+    page.append(
+      callbackControl(name === 'documents' ? 'document' : 'project', row.id),
+      ...(scopedChatButton ? [scopedChatButton] : []),
+      article,
+      form,
+      answers,
+    );
   }
 
   function showEditor(name, row, id, status) {
@@ -188,8 +209,14 @@ export function mountLibrary(home, page) {
     });
     const save = node('button', 'Save');
     save.className = 'button primary';
-    const reload = button('Discard draft', () => {
-      if (!window.confirm('Discard this browser draft?')) return;
+    const reload = button('Discard draft', async () => {
+      const ok = await confirmModal({
+        title: 'Discard draft?',
+        message: 'Discard this browser draft? Unsaved edits in this tab will be lost.',
+        confirmLabel: 'Discard draft',
+        danger: true,
+      });
+      if (!ok) return;
       saveLocal(localStorage, key, null);
       void render();
     });

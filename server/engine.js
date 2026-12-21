@@ -3,9 +3,112 @@ import { selectLane } from './provider.js'
 import { chatMessages } from './store.js'
 
 export const undoMs = 8000
+export const approvalExpiryMs = 7 * 24 * 60 * 60 * 1000
+export const hardBlockerTypes = ['spend', 'irreversible_destruction', 'outward_comms', 'auth_gate', 'high_stakes_choice']
 export const categories = ['general', 'build', 'research', 'operations', 'network', 'personal']
 const active = ['queued', 'running']
 const approvalTypes = ['code', 'approve', 'action', 'choice', 'input']
+
+export function diagnoseFailureHint(errorMessage, job = {}) {
+  const message = String(errorMessage ?? '').trim()
+  const lower = message.toLowerCase()
+  if (job.interrupted || /\b(restarted|interrupted|cut off|partly finished)\b/i.test(lower)) {
+    return {
+      code: 'interrupted',
+      label: 'Interrupted mid-run',
+      hint: 'Run Diagnose first so completed steps are not repeated.',
+      retryable: false,
+    }
+  }
+  if (/\b(429|rate[- ]?limit|quota|too many requests|cooling down|cooldown)\b/i.test(lower)) {
+    return {
+      code: 'rate_limit',
+      label: 'Rate limit or quota',
+      hint: 'Wait for the soonest provider reset or switch a Reserve provider to Active.',
+      retryable: true,
+    }
+  }
+  if (/\b(401|403|unauthorized|forbidden|api key|credential|sign[- ]?in|auth)\b/i.test(lower)) {
+    return {
+      code: 'auth',
+      label: 'Authentication error',
+      hint: 'Check the provider API key or CLI sign-in in .env before retrying.',
+      retryable: false,
+    }
+  }
+  if (/\b(timeout|timed out|reach|econnrefused|enotfound|network|socket|abort|502|503|504)\b/i.test(lower)) {
+    return {
+      code: 'network',
+      label: 'Network or timeout',
+      hint: 'Check endpoint reachability or retry once the provider responds.',
+      retryable: true,
+    }
+  }
+  if (/\b(llm_model|llm_provider|llm_base_url|unsupported provider|not configured)\b/i.test(lower)) {
+    return {
+      code: 'config',
+      label: 'Configuration issue',
+      hint: 'Verify LLM_PROVIDER, LLM_MODEL, and base URL in .env.',
+      retryable: false,
+    }
+  }
+  if (/\b(empty answer|unreadable|invalid json|parse)\b/i.test(lower)) {
+    return {
+      code: 'invalid_response',
+      label: 'Unreadable reply',
+      hint: 'The model returned an empty or malformed response. Retry or try another model.',
+      retryable: true,
+    }
+  }
+  return {
+    code: 'unknown',
+    label: 'Execution error',
+    hint: 'Review the error details and retry once the cause is cleared.',
+    retryable: true,
+  }
+}
+
+export function classifyHardBlocker(body) {
+  if (body.routine === true || body.optional === true) {
+    throw new ApiError(400, 'Waiting only admits hard human blockers, not routine or optional items.')
+  }
+  if (body.blocker !== undefined && body.blocker !== '') {
+    const blocker = String(body.blocker).trim().toLowerCase()
+    if (!hardBlockerTypes.includes(blocker)) {
+      throw new ApiError(400, 'Waiting only admits hard human blockers: spend, irreversible_destruction, outward_comms, auth_gate, or high_stakes_choice.')
+    }
+    return blocker
+  }
+  const text = `${body.title || ''} ${body.detail || ''}`.toLowerCase()
+  if (body.type === 'code' || /\b(otp|captcha|2fa|sign[- ]?in|login|verify|verification|access code|passcode|auth)\b/i.test(text)) {
+    return 'auth_gate'
+  }
+  if (/\b(pay|payment|invoice|billing|purchase|budget|spend|charge|cost|subscription|usd|eur|inr)\b/i.test(text)) {
+    return 'spend'
+  }
+  if (/\b(delete|drop|wipe|destroy|purge|irreversible|reset|remove|erase|terminate)\b/i.test(text)) {
+    return 'irreversible_destruction'
+  }
+  if (/\b(send|email|message|publish|post|ship|deploy|release|broadcast|notify|call|reach out|newsletter)\b/i.test(text)) {
+    return 'outward_comms'
+  }
+  if (body.type === 'choice' || /\b(choose|pick|select|decision|approve|strategy|trade[- ]?off|direction|review)\b/i.test(text)) {
+    return 'high_stakes_choice'
+  }
+  if (body.strictBlocker === true) {
+    throw new ApiError(400, 'Waiting only admits hard human blockers: spend, irreversible_destruction, outward_comms, auth_gate, or high_stakes_choice.')
+  }
+  return 'high_stakes_choice'
+}
+
+function normalizeScopeKey(value) {
+  if (value === undefined || value === '') return undefined
+  const scope = requiredText(value, 'Scope key', 120)
+  if (!/^[a-z0-9:_-]+$/i.test(scope)) {
+    throw new ApiError(400, 'Scope key must use letters, numbers, colons, hyphens, or underscores.')
+  }
+  return scope
+}
 
 export class ApiError extends Error {
   constructor(status, message) {
@@ -107,8 +210,15 @@ function safeTarget(value) {
 function readApproval(body, now) {
   const { type } = body
   if (!approvalTypes.includes(type)) throw new ApiError(400, 'Unknown approval type.')
+  const blocker = classifyHardBlocker(body)
+  const expiresAt = body.expiresAt !== undefined
+    ? Math.min(now + approvalExpiryMs, Number(body.expiresAt))
+    : now + approvalExpiryMs
+  if (!Number.isFinite(expiresAt) || expiresAt <= now) {
+    throw new ApiError(400, 'Approval expiry must be a future timestamp within 7 days.')
+  }
   const approval = {
-    id: randomUUID(), type, createdAt: now,
+    id: randomUUID(), type, blocker, createdAt: now, expiresAt,
     title: requiredText(body.title, 'Title', 160),
     detail: body.detail === undefined ? '' : requiredText(body.detail, 'Detail', 1000),
     ...optionalMeta(body),
@@ -147,8 +257,13 @@ function approvalResponse(approval, value) {
   throw new ApiError(400, 'Enter a valid response for this approval.')
 }
 
-export function createEngine({ store, answer, now = Date.now, demo = false }) {
+export function createEngine({ store, answer, now = Date.now, demo = false, liveEventRing } = {}) {
   const inflight = new Set()
+  const emit = (type, payload) => liveEventRing?.push(type, payload)
+
+  function isApprovalExpired(approval, time) {
+    return Boolean(approval.expiredAt || (approval.expiresAt && time >= approval.expiresAt))
+  }
 
   function runTask(state, task, time, batchId, send = false) {
     if (task.completedAt || active.includes(task.status)) throw new ApiError(409, 'This task is complete or already running.')
@@ -192,9 +307,14 @@ export function createEngine({ store, answer, now = Date.now, demo = false }) {
 
   return {
     snapshot() {
+      const time = now()
       const state = store.read()
-      state.jobs = state.jobs.filter((job) => !job.deletedAt).map(({ messages, ...job }) => job)
-      state.approvals = state.approvals.filter((approval) => !approval.resolvedAt)
+      state.jobs = state.jobs.filter((job) => !job.deletedAt).map(({ messages, ...job }) => (
+        job.status === 'failed' && !job.failureHint
+          ? { ...job, failureHint: diagnoseFailureHint(job.error, job) }
+          : job
+      ))
+      state.approvals = state.approvals.filter((approval) => !approval.resolvedAt && !isApprovalExpired(approval, time))
       return { demo, ...state, chatMessages: chatMessages(state.jobs) }
     },
     approval(id) {
@@ -203,65 +323,80 @@ export function createEngine({ store, answer, now = Date.now, demo = false }) {
     trackStart(body) {
       const title = requiredText(body.title, 'Title', 240)
       const meta = optionalMeta(body)
-      return store.update(state => {
+      const job = store.update(state => {
         const time = now()
-        const job = { id: randomUUID(), title, prompt: title, lane: 'external', external: true, status: 'running', createdAt: time, updatedAt: time, ...meta }
-        state.jobs.unshift(job)
-        return job
+        const entry = { id: randomUUID(), title, prompt: title, lane: 'external', external: true, status: 'running', createdAt: time, updatedAt: time, ...meta }
+        state.jobs.unshift(entry)
+        return entry
       })
+      emit('job.running', { id: job.id, title: job.title, external: true })
+      return job
     },
     trackUpdate(id, body) {
-      return store.update(state => {
-        const job = find(state.jobs, id)
-        if (!job.external || job.status !== 'running') throw new ApiError(409, 'External job is not running.')
-        if (body.done === true) { job.status = 'completed'; job.answer = job.answer || 'Completed.' }
-        else job.answer = requiredText(body.note, 'Note', 4000)
-        job.updatedAt = now()
-        return job
+      const job = store.update(state => {
+        const entry = find(state.jobs, id)
+        if (!entry.external || entry.status !== 'running') throw new ApiError(409, 'External job is not running.')
+        if (body.done === true) { entry.status = 'completed'; entry.answer = entry.answer || 'Completed.' }
+        else entry.answer = requiredText(body.note, 'Note', 4000)
+        entry.updatedAt = now()
+        return entry
       })
+      emit(job.status === 'completed' ? 'job.completed' : 'job.progress', { id: job.id, title: job.title })
+      return job
     },
     addTask(body) {
       const title = requiredText(body.title, 'Task', 240)
       const meta = optionalMeta(body)
-      return store.update((state) => {
-        const task = { id: randomUUID(), title, status: 'open', createdAt: now(), ...meta }
-        state.tasks.unshift(task)
-        return task
+      const task = store.update((state) => {
+        const entry = { id: randomUUID(), title, status: 'open', createdAt: now(), ...meta }
+        state.tasks.unshift(entry)
+        return entry
       })
+      emit('task.added', { id: task.id, title: task.title })
+      return task
     },
     completeTask(id, body) {
       if (typeof body.completed !== 'boolean') throw new ApiError(400, 'Provide a completion state.')
-      return store.update((state) => {
-        const task = find(state.tasks, id)
-        if (body.completed) task.completedAt ||= now()
-        else delete task.completedAt
-        return task
+      const task = store.update((state) => {
+        const entry = find(state.tasks, id)
+        if (body.completed) entry.completedAt ||= now()
+        else delete entry.completedAt
+        return entry
       })
+      emit('task.updated', { id: task.id, completed: Boolean(task.completedAt) })
+      return task
     },
     runTask(id) {
-      return store.update((state) => runTask(state, find(state.tasks, id), now()))
+      const job = store.update((state) => runTask(state, find(state.tasks, id), now()))
+      emit('job.queued', { id: job.id, taskId: job.taskId, title: job.title })
+      return job
     },
     sendTask(id) {
-      return store.update((state) => runTask(state, find(state.tasks, id), now(), undefined, true))
+      const job = store.update((state) => runTask(state, find(state.tasks, id), now(), undefined, true))
+      emit('job.queued', { id: job.id, taskId: job.taskId, title: job.title, mode: 'send' })
+      return job
     },
     answerAll() {
-      return store.update((state) => {
+      const batch = store.update((state) => {
         const eligible = state.tasks.filter((task) => task.status === 'open' && !task.completedAt)
         if (!eligible.length) throw new ApiError(409, 'There are no open tasks to answer.')
         const time = now()
-        const batch = { id: randomUUID(), createdAt: time, jobIds: [] }
-        batch.jobIds = eligible.map((task) => runTask(state, task, time, batch.id).id)
-        state.batches.unshift(batch)
-        return batch
+        const entry = { id: randomUUID(), createdAt: time, jobIds: [] }
+        entry.jobIds = eligible.map((task) => runTask(state, task, time, entry.id).id)
+        state.batches.unshift(entry)
+        return entry
       })
+      emit('batch.created', { id: batch.id, count: batch.jobIds.length })
+      return batch
     },
     ask(body) {
       const prompt = requiredText(body.prompt, 'Question', 4000)
       const requestedThread = body.thread === undefined ? 'general' : requiredText(body.thread, 'Thread', 100)
+      const requestedScope = normalizeScopeKey(body.scopeKey)
       const replyTo = body.replyTo === undefined ? undefined : requiredText(body.replyTo, 'Reply target', 100)
       const files = readAttachments(body.attachments)
       const attachments = files.length ? { attachments: files.map(({ name }) => name) } : {}
-      return store.update((state) => {
+      const job = store.update((state) => {
         if (replyTo) {
           const [jobId, role] = replyTo.split(':')
           if (replyTo !== jobId + ':' + role || !['user', 'assistant'].includes(role)) {
@@ -280,39 +415,59 @@ export function createEngine({ store, answer, now = Date.now, demo = false }) {
           } else {
             messages.at(-1).content += '\n\nFollow-up: ' + withAttachments(prompt, files)
           }
-          const job = makeJob(now(), { title: parent.title, prompt, laneText: prompt, thread: parent.thread, replyTo, messages, ...attachments })
-          state.jobs.unshift(job)
-          return job
+          const scopeKey = requestedScope || parent.scopeKey
+          const entry = makeJob(now(), {
+            title: parent.title, prompt, laneText: prompt, thread: parent.thread, replyTo, messages, ...attachments,
+            ...(scopeKey ? { scopeKey } : {}),
+          })
+          state.jobs.unshift(entry)
+          return entry
         }
         let context = ''
         let thread = requestedThread
+        let scopeKey = requestedScope
         let title = prompt.slice(0, 100)
         if (thread.startsWith('task:')) {
           const task = find(state.tasks, thread.slice(5))
           title = task.title
-          const job = state.jobs.find((entry) => entry.id === task.jobId && !entry.deletedAt)
-          context = 'Task: ' + task.title + (job?.answer ? '\nLatest answer:\n' + job.answer.slice(0, 8000) : '')
+          scopeKey ||= thread
+          const taskJob = state.jobs.find((entry) => entry.id === task.jobId && !entry.deletedAt)
+          context = 'Task: ' + task.title + (taskJob?.answer ? '\nLatest answer:\n' + taskJob.answer.slice(0, 8000) : '')
         } else if (thread.startsWith('job:')) {
-          const job = find(state.jobs, thread.slice(4))
-          title = job.title
-          context = 'Job: ' + job.title + (job.answer ? '\nResult:\n' + job.answer.slice(0, 8000) : '')
+          const prevJob = find(state.jobs, thread.slice(4))
+          title = prevJob.title
+          scopeKey ||= thread
+          context = 'Job: ' + prevJob.title + (prevJob.answer ? '\nResult:\n' + prevJob.answer.slice(0, 8000) : '')
+        } else if (thread.startsWith('project:') || thread.startsWith('document:')) {
+          scopeKey ||= thread
+          title = (body.scopeTitle ? requiredText(body.scopeTitle, 'Scope title', 120) : thread)
+          context = (thread.startsWith('project:') ? 'Project' : 'Document') + ': ' + title
         } else if (thread === 'general') {
-          thread = 'chat:' + randomUUID()
+          thread = scopeKey ? 'scope:' + scopeKey : 'chat:' + randomUUID()
+          if (scopeKey && body.scopeTitle) {
+            title = requiredText(body.scopeTitle, 'Scope title', 120)
+            context = 'Scope (' + scopeKey + '): ' + title
+          }
         } else {
           throw new ApiError(400, 'Unknown chat thread.')
         }
         if (body.fresh === true && context) thread = 'chat:' + randomUUID()
-        const history = state.jobs.filter((job) => job.thread === thread && !job.deletedAt)
-        if (history.some((job) => active.includes(job.status))) throw new ApiError(409, 'Wait for the current reply.')
-        const messages = history.filter((job) => job.status === 'completed').slice(0, 6).reverse().flatMap((job) => [
-          { role: 'user', content: job.prompt },
-          { role: 'assistant', content: job.answer.slice(0, 4000) },
+        const history = state.jobs.filter((entry) => entry.thread === thread && !entry.deletedAt)
+        if (history.some((entry) => active.includes(entry.status))) throw new ApiError(409, 'Wait for the current reply.')
+        const messages = history.filter((entry) => entry.status === 'completed').slice(0, 6).reverse().flatMap((entry) => [
+          { role: 'user', content: entry.prompt },
+          { role: 'assistant', content: entry.answer.slice(0, 4000) },
         ])
         messages.push({ role: 'user', content: withAttachments(context ? context + '\n\nQuestion: ' + prompt : prompt, files) })
-        const job = makeJob(now(), { title, prompt, laneText: prompt, thread, messages, ...attachments })
-        state.jobs.unshift(job)
-        return job
+        const entry = makeJob(now(), {
+          title, prompt, laneText: prompt, thread, messages, ...attachments,
+          ...(scopeKey ? { scopeKey } : {}),
+        })
+        state.jobs.unshift(entry)
+        return entry
       })
+      emit('chat.message', { id: job.id, thread: job.thread, scopeKey: job.scopeKey || 'general' })
+      return job
     },
     // Edit a sent message. A queued message changes in place; a failed or answered one runs again with the new text.
     editAsk(id, body) {
@@ -339,30 +494,44 @@ export function createEngine({ store, answer, now = Date.now, demo = false }) {
         return { id: job.id, thread: job.thread }
       })
     },
-    clearThreads() {
-      return store.update(state => {
-        state.jobs = state.jobs.filter(job => !job.thread)
-        return { cleared: true }
+    clearThreads(body = {}) {
+      const scopeKey = normalizeScopeKey(body?.scopeKey)
+      const result = store.update(state => {
+        state.jobs = scopeKey
+          ? state.jobs.filter(job => !job.thread || job.scopeKey !== scopeKey)
+          : state.jobs.filter(job => !job.thread)
+        return { cleared: true, ...(scopeKey ? { scopeKey } : {}) }
       })
+      emit('chat.cleared', { scopeKey: scopeKey || 'all' })
+      return result
     },
     addApproval(body) {
       const approval = readApproval(body, now())
-      return store.update((state) => {
+      const saved = store.update((state) => {
         state.approvals.unshift(approval)
         return approval
       })
+      emit('approval.created', { id: saved.id, type: saved.type, blocker: saved.blocker, title: saved.title, expiresAt: saved.expiresAt })
+      return saved
     },
     resolveApproval(id, body) {
-      return store.update((state) => {
+      const saved = store.update((state) => {
+        const time = now()
         const approval = find(state.approvals, id)
         if (approval.resolvedAt) throw new ApiError(409, 'This approval has already been resolved.')
+        if (isApprovalExpired(approval, time)) {
+          approval.expiredAt ||= time
+          throw new ApiError(410, 'This approval expired after 7 days.')
+        }
         approval.response = approvalResponse(approval, body.value)
-        approval.resolvedAt = now()
+        approval.resolvedAt = time
         return approval
       })
+      emit('approval.resolved', { id: saved.id, response: saved.response })
+      return saved
     },
     retry(id, body = {}) {
-      return store.update((state) => {
+      const result = store.update((state) => {
         const job = find(state.jobs, id)
         if (job.status !== 'failed') throw new ApiError(409, 'Only failed jobs can be retried.')
         // A job cut off mid-run may have done part of its work. Check first unless the diagnosis cleared it.
@@ -380,11 +549,14 @@ export function createEngine({ store, answer, now = Date.now, demo = false }) {
         job.status = 'queued'
         job.updatedAt = now()
         delete job.error
+        delete job.failureHint
         delete job.interrupted
         delete job.diagnosis
         setTaskStatus(state, job, 'queued')
         return { id: job.id }
       })
+      emit('job.queued', { id: result.id, retry: true })
+      return result
     },
     diagnose(id) {
       return store.update((state) => {
@@ -409,6 +581,7 @@ export function createEngine({ store, answer, now = Date.now, demo = false }) {
         job.status = 'queued'
         job.updatedAt = now()
         delete job.error
+        delete job.failureHint
         delete job.interrupted
         setTaskStatus(state, job, 'queued')
         return { id: job.id }
@@ -422,28 +595,33 @@ export function createEngine({ store, answer, now = Date.now, demo = false }) {
         job.answer = 'Marked done after diagnosis. ' + (job.diagnosis.summary || '')
         job.updatedAt = now()
         delete job.error
+        delete job.failureHint
         delete job.interrupted
         setTaskStatus(state, job, 'ready')
         return { id: job.id }
       })
     },
     deleteJob(id) {
-      return store.update((state) => {
+      const result = store.update((state) => {
         const job = find(state.jobs, id)
         if (active.includes(job.status)) throw new ApiError(409, 'Only finished jobs can be deleted.')
         job.deletedAt = now()
         setTaskStatus(state, job, 'open')
         return { expiresAt: job.deletedAt + undoMs }
       })
+      emit('job.deleted', { id })
+      return result
     },
     undoDelete(id) {
-      return store.update((state) => {
+      const result = store.update((state) => {
         const job = state.jobs.find((entry) => entry.id === id && entry.deletedAt)
         if (!job || now() >= job.deletedAt + undoMs) throw new ApiError(410, 'The undo window has expired.')
         delete job.deletedAt
         setTaskStatus(state, job, job.status === 'completed' ? 'ready' : 'failed')
         return { id: job.id }
       })
+      emit('job.restored', { id: result.id })
+      return result
     },
     recover() {
       if (demo || !store.read().jobs.some((job) => job.status === 'running' && !job.external)) return
@@ -455,6 +633,7 @@ export function createEngine({ store, answer, now = Date.now, demo = false }) {
           job.error = job.thread
             ? 'The server restarted before this reply finished. Retry when ready.'
             : 'The server restarted while this job was running. It may have partly finished, so diagnose it before retrying.'
+          job.failureHint = diagnoseFailureHint(job.error, job)
           job.updatedAt = now()
           setTaskStatus(state, job, 'failed')
         }
@@ -463,6 +642,19 @@ export function createEngine({ store, answer, now = Date.now, demo = false }) {
     async tick() {
       const time = now()
       const current = store.read()
+      if (current.approvals.some((approval) => !approval.resolvedAt && !approval.expiredAt && approval.expiresAt && time >= approval.expiresAt)) {
+        const expiredIds = store.update((state) => {
+          const expired = []
+          for (const approval of state.approvals) {
+            if (!approval.resolvedAt && !approval.expiredAt && approval.expiresAt && time >= approval.expiresAt) {
+              approval.expiredAt = time
+              expired.push(approval.id)
+            }
+          }
+          return expired
+        })
+        for (const id of expiredIds) emit('approval.expired', { id })
+      }
       if (current.jobs.some((job) => job.deletedAt && time >= job.deletedAt + undoMs)) {
         store.update((state) => {
           state.jobs = state.jobs.filter((job) => !job.deletedAt || time < job.deletedAt + undoMs)
@@ -488,6 +680,7 @@ export function createEngine({ store, answer, now = Date.now, demo = false }) {
           setTaskStatus(state, item, 'running')
           return item
         })
+        emit('job.running', { id: job.id, title: job.title })
         let result
         let error
         try {
@@ -501,13 +694,24 @@ export function createEngine({ store, answer, now = Date.now, demo = false }) {
         }
         // Clearing chat also removes queued jobs. Discard a reply that finishes after the clear.
         if (job.thread && !store.read().jobs.some(item => item.id === job.id)) return
-        store.update((state) => {
+        const finished = store.update((state) => {
           const item = find(state.jobs, job.id)
           item.updatedAt = now()
           item.status = error ? 'failed' : 'completed'
-          if (error) item.error = error
-          else item.answer = result
+          if (error) {
+            item.error = error
+            item.failureHint = diagnoseFailureHint(error, item)
+          } else {
+            item.answer = result
+            delete item.failureHint
+          }
           setTaskStatus(state, item, error ? 'failed' : 'ready')
+          return item
+        })
+        emit(error ? 'job.failed' : 'job.completed', {
+          id: finished.id,
+          title: finished.title,
+          ...(finished.failureHint ? { failureHint: finished.failureHint } : {}),
         })
       } finally {
         inflight.delete(selected.id)

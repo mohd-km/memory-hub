@@ -11,6 +11,9 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { localFeatures } from './local-features.js'
 import { createLibrary, libraryRoutes, notionProjects } from './library.js'
+import { createLiveEventRing } from './live-events.js'
+import { createProviderPolicy, defaultDemoProviders } from './provider-policy.js'
+import { createFastRead } from './fast-read.js'
 
 const demo = process.argv.includes('--demo')
 if (!demo) {
@@ -24,11 +27,28 @@ if (!demo) {
 const host = process.env.HOST || '127.0.0.1'
 const port = Number(process.env.PORT ?? 4173)
 if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('PORT must be a whole number from 0 to 65535.')
+const liveEventRing = createLiveEventRing()
+const configuredProviders = process.env.PROVIDER_ORDER
+  ? process.env.PROVIDER_ORDER.split(',').map((id, index) => ({
+    id: id.trim().toLowerCase(),
+    label: id.trim(),
+    state: index === 0 ? 'active' : 'reserve',
+    priority: index + 1,
+  })).filter((item) => item.id)
+  : defaultDemoProviders()
+const providerPolicy = createProviderPolicy({
+  providers: demo ? defaultDemoProviders() : configuredProviders,
+  onChange: (type, payload) => liveEventRing.push(type, payload),
+})
 const store = demo
   ? createStore({ initial: demoState() })
   : createStore({ file: fileURLToPath(new URL('../data/state.json', import.meta.url)) })
-const engine = createEngine({ store, demo, answer: demo ? demoAnswer : withRemote(createProvider(), { file: process.env.NODES_CONFIG }) })
+const engine = createEngine({
+  store, demo, liveEventRing,
+  answer: demo ? demoAnswer : withRemote(createProvider(process.env, globalThis.fetch, { policy: providerPolicy }), { file: process.env.NODES_CONFIG }),
+})
 engine.recover()
+const fastRead = createFastRead({ engine, providerPolicy, liveEventRing })
 
 const dist = fileURLToPath(new URL('../frontend/dist', import.meta.url))
 const contextHub = demo ? demoContext() : createContextHub({
@@ -48,8 +68,10 @@ const local = localFeatures({
 const notion = notionProjects(demo ? {} : {
   token: process.env.NOTION_TOKEN, sourceId: process.env.NOTION_DATA_SOURCE_ID,
 })
-const server = createHubServer({ engine, dist, host, contextHub, local,
-  library: libraryRoutes(library, notion), contextToken: process.env.HUB_CONTEXT_TOKEN })
+const server = createHubServer({
+  engine, dist, host, contextHub, local, liveEventRing, providerPolicy, fastRead,
+  library: libraryRoutes(library, notion), contextToken: process.env.HUB_CONTEXT_TOKEN,
+})
 const tick = () => engine.tick().catch((error) => {
   clearInterval(worker)
   console.error('Queue stopped after an unexpected error. Check the store and restart.', error)

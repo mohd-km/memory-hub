@@ -12,10 +12,13 @@ The standalone edition grew out of the daily task and approval hub in the [Digit
 
 ## What it does
 
-- **One-page mobile PWA with Ask and Send split:** Tasks and four Hub states (Waiting, Running, Queued, and Failed) in a layout that installs to your phone home screen. Each open task has a clear split between `Send` (hand the task to the agent to execute end to end) and `Ask` (open a question about the task without kicking off execution). Filter across sections by category pillar and contextual sub-tags, or collapse and expand all four job queues from the Hub header. On phones, the top bar stays visible as you scroll.
-- **Unified Input Engine composer:** Send questions to your configured CLI agent or LLM API key with live delivery ticks (`Sent`, `Working on it` with elapsed timer, `Answered`, `Not answered`), full-screen History, quoted replies, inline editing for your latest sent message, one-tap Retry on failed turns, text file attachments (up to 3 files, 24 KB each), and two-tap Clear.
+- **One-page mobile PWA with Ask and Send split:** Tasks and four Hub states (Waiting, Running, Queued, and Failed) in a layout that installs to your phone home screen. Each open task has a clear split between `Send` (hand the task to the agent to execute end to end) and `Ask` (open a question about the task without kicking off execution). Filter across sections by category pillar and contextual sub-tags, or collapse and expand all job queues from the Hub header. On phones, the top bar stays visible as you scroll.
+- **Real-time SSE event stream and zero-token fast-read hook:** A bounded `liveEventRing` streams state updates over `GET /api/events/stream` (alias `GET /api/live-events`) with `Last-Event-ID` replay and periodic heartbeats. Instant status, task-count, waiting, failed-job, and provider queries answer via `GET /api/fast-read` or `POST /api/fast-read` (or `allowFastRead: true` on `/api/ask`) at zero LLM token cost.
+- **Dynamic 3-state provider policy:** Manage each provider or CLI account as `Active`, `Reserve`, or `Off` (`GET /api/providers/policy`, `PATCH /api/providers/policy/:id`). Active providers run first, Reserve providers absorb failover, Off providers are never called, and the soonest quota or cooldown reset is tracked continuously.
+- **Waiting hard-blocker admission, 7-day expiry, and auto-diagnosed Failed hints:** Waiting only admits hard human blockers (`spend`, `irreversible_destruction`, `outward_comms`, `auth_gate`, `high_stakes_choice`), rejects routine or optional noise, and automatically expires unresolved cards after 7 days. Failed jobs automatically classify errors (`rate_limit`, `auth`, `network`, `config`, `interrupted`, `invalid_response`) with an actionable recovery hint.
+- **Unified Input Engine composer with scoped chats and custom modals:** Send questions with live delivery ticks, full-screen History, quoted replies, inline editing, text file attachments (up to 3 files, 24 KB each), and custom in-app confirmation modals with zero native browser dialogs. Opening a project or document auto-hides the Hub workspace and supports isolated scoped chats via `scopeKey`.
 - **Diagnose-first failure recovery:** When a running task is interrupted by a restart or crash, the Hub guards against blind retries that could duplicate partial work. Click `Diagnose` first to check what already happened, then choose `Continue remaining`, `Mark done`, or `Retry` based on the verdict (`Already done`, `Partly done`, `Safe to retry`, or `Unclear`).
-- **Five inline approval controls, grouped by action type:** Waiting cards separate into `Decisions & Codes` (`Approve` with high-contrast green confirmation and digits-only `Code` OTP input) and `Actions & Questions` (`Action` external link + Done, `Choice` option picker, and `Input` inline reply), each with a context popover.
+- **Five inline approval controls, grouped by action type:** Waiting cards separate into `Decisions & Codes` (`Approve` with high-contrast green confirmation and digits-only `Code` OTP input) and `Actions & Questions` (`Action` external link + Done, `Choice` option picker, and `Input` inline reply), each with a context popover, hard-blocker badge, and expiry countdown.
 - **Eight-second undo and safe retries:** Deleted job cards can be restored within eight seconds, and failed jobs keep their prior context attached.
 - **Embedded local engine:** Local JSON store, `fast` vs `think` complexity routing, `Answer all` depth-1 batching, and plug-and-play support for installed coding CLIs (Claude, Codex, Gemini, Antigravity) or OpenAI, Anthropic, Gemini, and local Ollama via `.env`.
 
@@ -86,6 +89,11 @@ Send JSON to these endpoints on your hub:
 | `POST /api/context/read` | `channel`, `contextId` | Original goal, per-channel titles and all turns. |
 | `POST /api/context/preview` | `channel`, `text` | `clear-candidate` with an ID, `uncertain`, `no-match`, or `null` for text without a continuation cue. |
 | `POST /api/context/handoff` | `channel`, `contextId`, optional `instruction` | Text brief with the goal, titles, recent turns and current request. |
+| `GET /api/events/stream` | Optional `Last-Event-ID` header or `?since=<id>` | Real-time SSE stream from the bounded `liveEventRing` with replay and heartbeats (alias `GET /api/live-events`). |
+| `GET /api/fast-read` | Optional `?q=<query>` | Zero-token instant local summary or matched query answer without invoking any LLM (also `POST /api/fast-read`). |
+| `GET /api/providers/policy` | None | Current 3-state provider policy (`Active`, `Reserve`, `Off`), quota remaining, and soonest reset. |
+| `PATCH /api/providers/policy/:id` | `state` (`active`, `reserve`, `off`), optional `quotaRemaining`, `resetAt` | Updates a provider state and emits a `provider.policy_changed` live event. |
+| `POST /api/ask` | `prompt`, optional `thread`, `scopeKey`, `scopeTitle`, `allowFastRead` | Queues a scoped or general chat turn, or returns an instant zero-token answer when `allowFastRead: true` matches. |
 
 Use `telegram`, `voice`, `web-app`, `codex`, `claude`, `antigravity`, `gemini` or `cli` as the channel. The turn roles are `user`, `assistant` and `execution`. Use `execution` for progress and outcomes. Only trusted adapters should choose these channels. Authenticate the user and check the conversation's privacy before making a request. Keep saved turns as reference when passing a brief to an agent.
 
@@ -118,6 +126,21 @@ flowchart LR
   G --> E
   E --> F[Completed feed]
 ```
+
+## Interconnections
+
+`memory-hub` runs completely standalone on your machine, and connects cleanly with six sibling open-source tools when you want a unified multi-app desk:
+
+| Connected tool | Live showcase | How it connects to `memory-hub` |
+|---|---|---|
+| **Input Engine** (`input-engine`) | [input.mohammed-km.in](https://input.mohammed-km.in) | Shares the composer, draft persistence, scoped chats (`scopeKey`), and fast-read status queries. |
+| **Research Desk** (`research-desk`) | [desk.mohammed-km.in](https://desk.mohammed-km.in) | Shares `LOCAL_HUB_DIR` quick-task handoffs and the Idea Recommendation Engine across research and tasks. |
+| **Build Pipeline** (`build-pipeline`) | [builder.mohammed-km.in](https://builder.mohammed-km.in) | Routes build tasks via `LOCAL_HUB_DIR` and surfaces build approvals and job progress in the Hub SSE stream. |
+| **People Network** (`people-network`) | [people.mohammed-km.in](https://people.mohammed-km.in) | Sends follow-ups and outward-communication approvals into Waiting hard-blocker cards. |
+| **Discord Agent** (`discord-agent`) | [discord.mohammed-km.in](https://discord.mohammed-km.in) | Bridges channel messages and approvals into `/api/context/*` and `/api/approvals` while subscribing to `/api/events/stream`. |
+| **Agent Engine** (`agent-engine`) | [engine.mohammed-km.in](https://engine.mohammed-km.in) | Executes queued jobs using the 3-state `Active` / `Reserve` / `Off` provider policy and reports failures with auto-diagnosed hints. |
+
+To connect sibling apps on the same machine, point each app's `LOCAL_HUB_DIR` to one shared local directory and point external adapters (Discord, CLI hooks, or worker nodes) at `HUB_URL` with `HUB_CONTEXT_TOKEN` for `/api/context/*`.
 
 ## How it connects to the Digital Brain
 
