@@ -231,3 +231,5 @@ the current revision.
 Notion, set `NOTION_TOKEN` and `NOTION_DATA_SOURCE_ID` in your local server
 configuration. Share the data source with the integration. The token stays
 on the server. Open Projects to refresh the read-only snapshot. **Sync Notion projects** refreshes it on demand, and the saved list remains available offline.
+
+Task, approval and job category labels come from local records. When submitting tasks through the API or tracker, use the category that fits your workflow. Existing categories remain usable in the filters.

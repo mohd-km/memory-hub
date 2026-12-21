@@ -127,10 +127,9 @@ function requiredText(value, label, max) {
 function optionalMeta(body) {
   const meta = {}
   if (body.category !== undefined && body.category !== '') {
-    if (typeof body.category !== 'string' || !categories.includes(body.category)) {
-      throw new ApiError(400, 'Unknown category.')
-    }
-    meta.category = body.category
+    const category = requiredText(body.category, 'Category', 40).toLowerCase()
+    if (category === 'all') throw new ApiError(400, 'All is reserved for the category filter.')
+    meta.category = category
   }
   if (body.subTag !== undefined && body.subTag !== '') {
     meta.subTag = requiredText(body.subTag, 'Sub-tag', 40)
