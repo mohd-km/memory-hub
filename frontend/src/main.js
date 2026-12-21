@@ -20,6 +20,7 @@ const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
 })[char])
 
 let state = { tasks: [], approvals: [], jobs: [], chatMessages: [] }
+const categoryLabel = key => Object.hasOwn(categoryLabels, key) ? categoryLabels[key] : key
 let categoryFilter = 'all'
 let subTagFilter = ''
 let visibleThread
@@ -66,8 +67,8 @@ function tag(status) {
 
 function metaPills(item) {
   const parts = []
-  if (item.category && categoryLabels[item.category]) {
-    parts.push('<span class="pill-meta pill-cat">' + escape(categoryLabels[item.category]) + '</span>')
+  if (item.category) {
+    parts.push('<span class="pill-meta pill-cat">' + escape(categoryLabel(item.category)) + '</span>')
   }
   if (item.subTag) {
     parts.push('<span class="pill-meta pill-subtag">' + escape(item.subTag) + '</span>')
@@ -84,9 +85,8 @@ function matchesFilter(item) {
 function renderFilters() {
   const bar = get('filter-bar')
   const allItems = [...state.tasks, ...state.approvals, ...state.jobs]
-  const presentCategories = Object.keys(categoryLabels).filter((key) =>
-    allItems.some((item) => (item.category || 'general') === key)
-  )
+  const present = new Set(allItems.map(item => item.category || 'general'))
+  const presentCategories = [...Object.keys(categoryLabels).filter(key => present.delete(key)), ...[...present].sort()]
   if (presentCategories.length <= 1) {
     categoryFilter = 'all'
     subTagFilter = ''
@@ -112,12 +112,12 @@ function renderFilters() {
   const catRow = '<div class="filter-row" role="group" aria-label="Filter by category">'
     + '<button type="button" class="filter-pill' + (categoryFilter === 'all' ? ' active' : '') + '" data-cat-filter="all" aria-pressed="' + (categoryFilter === 'all') + '">All</button>'
     + presentCategories.map((key) =>
-      '<button type="button" class="filter-pill' + (categoryFilter === key ? ' active' : '') + '" data-cat-filter="' + key + '" aria-pressed="' + (categoryFilter === key) + '">' + escape(categoryLabels[key]) + '</button>'
+      '<button type="button" class="filter-pill' + (categoryFilter === key ? ' active' : '') + '" data-cat-filter="' + escape(key) + '" aria-pressed="' + (categoryFilter === key) + '">' + escape(categoryLabel(key)) + '</button>'
     ).join('')
     + '</div>'
   const subRow = subTags.length
     ? '<div class="filter-row filter-subrow" role="group" aria-label="Filter by sub-tag">'
-      + '<button type="button" class="filter-pill' + (!subTagFilter ? ' active' : '') + '" data-subtag-filter="" aria-pressed="' + (!subTagFilter) + '">All ' + escape(categoryLabels[categoryFilter]) + '</button>'
+      + '<button type="button" class="filter-pill' + (!subTagFilter ? ' active' : '') + '" data-subtag-filter="" aria-pressed="' + (!subTagFilter) + '">All ' + escape(categoryLabel(categoryFilter)) + '</button>'
       + subTags.map((sub) =>
         '<button type="button" class="filter-pill' + (subTagFilter === sub ? ' active' : '') + '" data-subtag-filter="' + escape(sub) + '" aria-pressed="' + (subTagFilter === sub) + '">' + escape(sub) + '</button>'
       ).join('')

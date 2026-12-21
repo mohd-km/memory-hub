@@ -208,7 +208,10 @@ test('tasks, approvals and jobs preserve optional category and subTag metadata',
   const external = engine.trackStart({ title: 'External sync', category: 'research', subTag: 'notes' })
   assert.equal(external.category, 'research')
   assert.equal(external.subTag, 'notes')
-  assert.throws(() => engine.addTask({ title: 'Bad category', category: 'invalid-pillar' }), { status: 400 })
+  const custom = engine.addTask({ title: 'Plan lessons', category: 'Teaching' })
+  assert.equal(custom.category, 'teaching')
+  assert.equal(engine.runTask(custom.id).category, 'teaching')
+  assert.throws(() => engine.addTask({ title: 'Bad category', category: 'all' }), { status: 400 })
 })
 
 test('Send queues an execution job distinct from Ask', async () => {
