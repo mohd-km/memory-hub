@@ -2,7 +2,7 @@
 
 One page for tasks, background jobs and five ways to respond when an AI agent needs your input or approval. Pick up a task on another device or with another agent using the Universal Task Context Hub.
 
-The standalone edition grew out of the daily task and approval hub in the [Personal Operating System](https://brain.mohammed-km.in).
+The standalone edition grew out of the daily task and approval hub in the [Digital Brain Architecture](https://brain.mohammed-km.in).
 
 [Try the demo](https://hub.mohammed-km.in) · [More projects](https://www.mohammed-km.in/projects)
 
@@ -146,14 +146,14 @@ flowchart LR
 
 To connect sibling apps on the same machine, point each app's `LOCAL_HUB_DIR` to one shared local directory and point external adapters (Discord, CLI hooks, or worker nodes) at `HUB_URL` with `HUB_CONTEXT_TOKEN` for `/api/context/*`.
 
-## How it connects to the Personal Operating System
+## How it connects to the Digital Brain
 
-In my personal setup, Memory Hub is the daily control surface over my [Personal Operating System](https://brain.mohammed-km.in), tracking tasks, approvals, Personal Council threads, PC Backup (`chat.sqlite3` + Discord + 30s watchdog), and background runs started from any coding agent. Use it standalone on your PC with `hub-track`, or connect it to a Personal Operating System folder to keep multi-agent work visible in one calm page.
+In my personal setup, Memory Hub is the daily control surface over my [Digital Brain](https://brain.mohammed-km.in), tracking tasks, approvals, Personal Council threads, PC Backup (`chat.sqlite3` + Discord + 30s watchdog), and background runs started from any coding agent. Use it standalone on your PC with `hub-track`, or connect it to a Digital Brain folder to keep multi-agent work visible in one calm page.
 
 
-## Part of the Personal Operating System
+## Part of the Digital Brain Architecture
 
-[Personal Operating System](https://brain.mohammed-km.in/) maps both workflows.
+[Digital Brain Architecture](https://brain.mohammed-km.in/) maps both workflows.
 
 [Memory Hub](https://hub.mohammed-km.in/), [Research Desk](https://desk.mohammed-km.in/) and [Build Pipeline](https://builder.mohammed-km.in/) share a cross-app Hub and quick-task routing. One Idea Recommendation Engine suggests tasks, projects, research and builds, while [Agent Council](https://council.mohammed-km.in/) powers the docked Personal Council and stateful specialist agents.
 
@@ -161,15 +161,15 @@ In the connected system, one tap on the Three-Bar Pulse button in [Input Engine]
 
 Each open-source edition runs independently.
 
-See the full system map. [Personal Operating System](https://brain.mohammed-km.in)
+See the full system map. [Digital Brain Architecture](https://brain.mohammed-km.in)
 
-Think of the Personal Operating System as the **DNA of your information**: a portable Markdown folder of memory, rules, and project state that can be cloned across multiple machines (a dual-computing setup with your local PC and an optional cloud server) and orchestrated by your coding agents (Claude Code, Codex, Gemini, Antigravity).
+Think of the Digital Brain Architecture as the **DNA of your information**: a portable Markdown folder of memory, rules, and project state that can be cloned across multiple machines (a dual-computing setup with your local PC and an optional cloud server) and orchestrated by your coding agents (Claude Code, Codex, Gemini, Antigravity).
 
-From a software standpoint, each repository below is intentionally shipped as an **independent, standalone tool** so you can install just one piece on your PC in two minutes with zero cloud required. Their value multiplies when you connect them around a shared Personal Operating System folder and optional cloud node:
+From a software standpoint, each repository below is intentionally shipped as an **independent, standalone tool** so you can install just one piece on your PC in two minutes with zero cloud required. Their value multiplies when you connect them around a shared Digital Brain folder and optional cloud node:
 
 | Component | What it does in the system | Interactive Prototype | Open-Source Repo |
 |---|---|---|---|
-| **Personal Operating System** | Core portable Markdown memory, routing, and dual-platform architecture | [brain.mohammed-km.in](https://brain.mohammed-km.in) | System architecture |
+| **Digital Brain Architecture** | Core portable Markdown memory, routing, and dual-platform architecture | [brain.mohammed-km.in](https://brain.mohammed-km.in) | System architecture |
 | **Agent Council** | Personal Council Stage 2, 6 stateful Master Agents, Tier-1/Tier-2 overlays, Level 1–4 Adaptive Swarm Ladder | [council.mohammed-km.in](https://council.mohammed-km.in) | [mohd-km/agent-council](https://github.com/mohd-km/agent-council) |
 | **Multi-Node Agent Engine** | Routes work across local CLIs, API failover, and PC + cloud compute nodes | [engine.mohammed-km.in](https://engine.mohammed-km.in) | [mohd-km/agent-engine](https://github.com/mohd-km/agent-engine) |
 | **Agent Intent Router** | Classifies requests and selects a routing path | [router.mohammed-km.in](https://router.mohammed-km.in) | [mohd-km/agent-intent-router](https://github.com/mohd-km/agent-intent-router) |
