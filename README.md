@@ -13,7 +13,7 @@ The standalone edition grew out of the daily task and approval hub in the [Perso
 ## What it does
 
 - **5-tab super-app parity & Google Drive-style Grid/List toggle:** Operates as the daily task and approval core across a 5-tab super-app layout (`Memory`, `Research`, `Build`, `Operations`, `Network`). Projects include a Google Drive-style Grid/List icon toggle persisted per device in `localStorage` (`mkm-projects-view-mode`) so compact list scanning on mobile and card grids on desktop survive reloads.
-- **Docked Personal Council panel & Group Info tuning:** Docked chat supports a **Personal Council** room with `Auto` and explicit citizen summoning pills (`@Memory`, `@Research`, `@Build`, `@Operations`, `@Network`, `@Health`), plus a **Group Info** panel exposing each Master Agent's worldview, lessons, Reflect trigger, and persona tuning controls (powered by [Agent Civilization](https://civilization.mohammed-km.in)).
+- **Docked Personal Council panel & Group Info tuning:** Docked chat supports a **Personal Council** room with `Auto` and explicit citizen summoning pills (`@Memory`, `@Research`, `@Build`, `@Operations`, `@Network`, `@Health`), plus a **Group Info** panel exposing each Master Agent's worldview, lessons, Reflect trigger, and persona tuning controls (powered by [Agent Council](https://council.mohammed-km.in)).
 - **PC Backup continuity (`chat.sqlite3` + Discord + 30s watchdog):** Pairs with a 30-second PC Backup watchdog that mirrors `chat.sqlite3` conversation history and Discord room continuity so local and cloud nodes stay recoverable without data loss.
 - **One-page mobile PWA with Ask and Send split:** Tasks and four Hub states (Waiting, Running, Queued, and Failed) in a layout that installs to your phone home screen. Each open task has a clear split between `Send` (hand the task to the agent to execute end to end) and `Ask` (open a question about the task without kicking off execution). Filter across sections by category pillar and contextual sub-tags, or collapse and expand all job queues from the Hub header. On phones, the top bar stays visible as you scroll.
 - **Real-time SSE event stream and zero-token fast-read hook:** A bounded `liveEventRing` streams state updates over `GET /api/events/stream` (alias `GET /api/live-events`) with `Last-Event-ID` replay and periodic heartbeats. Instant status, task-count, waiting, failed-job, and provider queries answer via `GET /api/fast-read` or `POST /api/fast-read` (or `allowFastRead: true` on `/api/ask`) at zero LLM token cost.
@@ -136,7 +136,7 @@ flowchart LR
 
 | Connected tool | Live showcase | How it connects to `memory-hub` |
 |---|---|---|
-| **Agent Civilization** (`agent-civilization`) | [civilization.mohammed-km.in](https://civilization.mohammed-km.in) | Powers the docked Personal Council panel, 6 stateful Master Agents, explicit citizen pills, Group Info Reflect/persona tuning, and Tier-1/Tier-2 project memory overlays. |
+| **Agent Council** (`agent-council`) | [council.mohammed-km.in](https://council.mohammed-km.in) | Powers the docked Personal Council panel, 6 stateful Master Agents, explicit citizen pills, Group Info Reflect/persona tuning, and Tier-1/Tier-2 project memory overlays. |
 | **Input Engine** (`input-engine`) | [input.mohammed-km.in](https://input.mohammed-km.in) | Shares the composer, draft persistence, scoped chats (`scopeKey`), and fast-read status queries. |
 | **Research Desk** (`research-desk`) | [desk.mohammed-km.in](https://desk.mohammed-km.in) | Shares `LOCAL_HUB_DIR` quick-task handoffs and the Idea Recommendation Engine across research and tasks. |
 | **Build Pipeline** (`build-pipeline`) | [builder.mohammed-km.in](https://builder.mohammed-km.in) | Routes build tasks via `LOCAL_HUB_DIR` and surfaces build approvals and job progress in the Hub SSE stream. |
@@ -155,7 +155,7 @@ In my personal setup, Memory Hub is the daily control surface over my [Personal 
 
 [Personal Operating System](https://brain.mohammed-km.in/) maps both workflows.
 
-[Memory Hub](https://hub.mohammed-km.in/), [Research Desk](https://desk.mohammed-km.in/) and [Build Pipeline](https://builder.mohammed-km.in/) share a cross-app Hub and quick-task routing. One Idea Recommendation Engine suggests tasks, projects, research and builds, while [Agent Civilization](https://civilization.mohammed-km.in/) powers the docked Personal Council and stateful specialist agents.
+[Memory Hub](https://hub.mohammed-km.in/), [Research Desk](https://desk.mohammed-km.in/) and [Build Pipeline](https://builder.mohammed-km.in/) share a cross-app Hub and quick-task routing. One Idea Recommendation Engine suggests tasks, projects, research and builds, while [Agent Council](https://council.mohammed-km.in/) powers the docked Personal Council and stateful specialist agents.
 
 In the connected system, one tap on the Three-Bar Pulse button in [Input Engine](https://input.mohammed-km.in/) morphs in-place into the [Live Voice Assistant](https://talk.mohammed-km.in/) liquid-silver WebRTC orb with active app context preloaded, while [Call Agent](https://call.mohammed-km.in/) handles three-lane PSTN phone calls with unified call + WhatsApp contact memory.
 
@@ -170,7 +170,7 @@ From a software standpoint, each repository below is intentionally shipped as an
 | Component | What it does in the system | Interactive Prototype | Open-Source Repo |
 |---|---|---|---|
 | **Personal Operating System** | Core portable Markdown memory, routing, and dual-platform architecture | [brain.mohammed-km.in](https://brain.mohammed-km.in) | System architecture |
-| **Agent Civilization** | Personal Council Stage 2, 6 stateful Master Agents, Tier-1/Tier-2 overlays, Level 1–4 Adaptive Swarm Ladder | [civilization.mohammed-km.in](https://civilization.mohammed-km.in) | [mohd-km/agent-civilization](https://github.com/mohd-km/agent-civilization) |
+| **Agent Council** | Personal Council Stage 2, 6 stateful Master Agents, Tier-1/Tier-2 overlays, Level 1–4 Adaptive Swarm Ladder | [council.mohammed-km.in](https://council.mohammed-km.in) | [mohd-km/agent-council](https://github.com/mohd-km/agent-council) |
 | **Multi-Node Agent Engine** | Routes work across local CLIs, API failover, and PC + cloud compute nodes | [engine.mohammed-km.in](https://engine.mohammed-km.in) | [mohd-km/agent-engine](https://github.com/mohd-km/agent-engine) |
 | **Agent Intent Router** | Classifies requests and selects a routing path | [router.mohammed-km.in](https://router.mohammed-km.in) | [mohd-km/agent-intent-router](https://github.com/mohd-km/agent-intent-router) |
 | **Personal Agent Memory Hub** **(this repo)** | Daily hub for tasks, approvals and conversations that continue across agents | [hub.mohammed-km.in](https://hub.mohammed-km.in) | [mohd-km/memory-hub](https://github.com/mohd-km/memory-hub) |
