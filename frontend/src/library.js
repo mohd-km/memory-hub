@@ -89,7 +89,29 @@ export function mountLibrary(home, page, { onOpenChat } = {}) {
       item.append(link(row.title, url(name, row.id)));
       list.append(item);
     }
-    page.append(link(name === 'documents' ? 'New document' : 'New project', url(name, 'new')), find);
+    const toolbar = node('div');
+    toolbar.className = 'library-nav';
+    toolbar.append(link(name === 'documents' ? 'New document' : 'New project', url(name, 'new')));
+    if (name === 'projects') {
+      const viewModeKey = 'mkm-projects-view-mode';
+      let viewMode = loadLocal(localStorage, viewModeKey, 'grid') === 'list' ? 'list' : 'grid';
+      const applyViewMode = () => {
+        list.dataset.viewMode = viewMode;
+        list.className = viewMode === 'grid' ? 'projects-view-grid' : 'projects-view-list';
+        toggleBtn.textContent = viewMode === 'grid' ? 'List view' : 'Grid view';
+        toggleBtn.setAttribute('aria-pressed', String(viewMode === 'list'));
+      };
+      const toggleBtn = button('List view', () => {
+        viewMode = viewMode === 'grid' ? 'list' : 'grid';
+        saveLocal(localStorage, viewModeKey, viewMode);
+        applyViewMode();
+      });
+      toggleBtn.className = 'button secondary';
+      toggleBtn.setAttribute('aria-label', 'Toggle projects Grid or List view');
+      applyViewMode();
+      toolbar.append(toggleBtn);
+    }
+    page.append(toolbar, find);
     page.append(rows.length ? list : node('p', 'No records yet.'));
     if (name === 'projects') showNotionProjects(offline, version);
   }

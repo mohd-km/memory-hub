@@ -16,8 +16,12 @@
 .library-page blockquote { white-space: pre-wrap; }
 .library-page li { margin-block: .45rem; }
 .library-page a { color: inherit; }
-.library-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.library-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .library-nav a { color: inherit; }
+.projects-view-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .75rem; list-style: none; padding: 0; }
+.projects-view-grid li { margin: 0; padding: .75rem; border: 1px solid currentColor; border-radius: .5rem; }
+.projects-view-list { list-style: none; padding: 0; }
+.projects-view-list li { margin: 0; padding: .5rem 0; border-bottom: 1px solid rgba(128, 128, 128, 0.25); }
 
 .shell.library-page[data-library="documents"] {
   width: 100%;
