@@ -1,0 +1,361 @@
+import { askDocument, resolveDocument } from './library-model.js';
+import { openIdeas } from './recommendations.js';
+
+const seed = {
+  documents: [
+    { id: 'seed-library-guide', title: 'Seed library guide', markdown: '# Seed library guide\n\nReturn dry seeds in labelled paper envelopes. Add the plant name and harvest month.\n\nThe library opens on Saturdays. Leave the envelopes in the marked tray.' },
+    { id: 'workshop-plan', title: 'Workshop plan', markdown: '# Workshop plan\n\nBring spare fabric and scissors to the repair workshop.\n\nSet up a cutting table and a quiet area for demonstrations.' },
+  ],
+  projects: [
+    { title: 'Community seed library', summary: 'Set up a small shelf for neighbours to share seeds.', status: 'In progress' },
+    { title: 'Repair workshop', summary: 'Draft a plan for a Saturday session on clothing repairs.', status: 'Planning' },
+  ],
+};
+const key = 'sample-memory-workspace';
+const viewModeKey = 'mkm-projects-view-mode';
+const councilCitizens = [
+  { id: 'auto', label: 'Auto', worldview: 'Routes automatically to the right specialist or convenes 2–3 citizens when cross-domain trade-offs appear.', lessons: 12, tone: 'Balanced' },
+  { id: 'memory', label: '@Memory', worldview: 'Guards continuity, canonical files, and clean cross-surface state across all 5 tabs.', lessons: 9, tone: 'Direct' },
+  { id: 'research', label: '@Research', worldview: 'First-principles evidence, primary sources, and explicit uncertainty bounds.', lessons: 14, tone: 'Analytical' },
+  { id: 'build', label: '@Build', worldview: 'Radical simplicity, clean pushed main-only deploys, and verified readback.', lessons: 16, tone: 'Pragmatic' },
+  { id: 'operations', label: '@Operations', worldview: 'Protect downside, verify schedules, and keep daily admin frictionless.', lessons: 7, tone: 'Crisp' },
+  { id: 'network', label: '@Network', worldview: 'High-trust relationships, warm intros, and human writing with zero fluff.', lessons: 8, tone: 'Warm' },
+  { id: 'health', label: '@Health', worldview: 'Actionable exercise, nutrition, and recovery habits grounded in wearable trends.', lessons: 6, tone: 'Calm' },
+];
+function initial() {
+  try { return JSON.parse(localStorage.getItem(key)) || structuredClone(seed); }
+  catch { return structuredClone(seed); }
+}
+const state = initial();
+let projectViewMode = (() => {
+  try { return localStorage.getItem(viewModeKey) === 'list' ? 'list' : 'grid'; }
+  catch { return 'grid'; }
+})();
+let activeModeTab = 'memory';
+let selectedCitizen = 'auto';
+let showGroupInfo = false;
+let councilMessages = [
+  { from: 'Council (Auto)', text: 'Personal Council ready. Pick Auto or summon any citizen pill (@Memory, @Research, @Build, @Operations, @Network, @Health). Mirrored fail-open with Discord #council.' },
+];
+const workspace = document.getElementById('sample-workspace');
+const library = workspace.querySelector('#sample-library');
+const controls = [...workspace.querySelectorAll('[data-workspace-view]')];
+const modeTabs = [...workspace.querySelectorAll('[data-mode-tab]')];
+const viewToggleBtn = workspace.querySelector('#projects-view-toggle');
+
+function syncViewToggleBtn() {
+  if (!viewToggleBtn) return;
+  viewToggleBtn.textContent = projectViewMode === 'grid' ? 'List view' : 'Grid view';
+  viewToggleBtn.setAttribute('aria-pressed', String(projectViewMode === 'list'));
+}
+if (viewToggleBtn) {
+  syncViewToggleBtn();
+  viewToggleBtn.addEventListener('click', () => {
+    projectViewMode = projectViewMode === 'grid' ? 'list' : 'grid';
+    try { localStorage.setItem(viewModeKey, projectViewMode); } catch {}
+    syncViewToggleBtn();
+    if (view !== 'projects') view = 'projects';
+    draw();
+  });
+}
+for (const tab of modeTabs) {
+  tab.addEventListener('click', () => {
+    activeModeTab = tab.dataset.modeTab || 'memory';
+    modeTabs.forEach(btn => {
+      const on = btn === tab;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-selected', String(on));
+    });
+    const addr = document.querySelector('.window-address span:last-child');
+    if (addr) addr.textContent = `hub.local / #${activeModeTab}`;
+  });
+}
+
+function element(tag, text) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function button(label, run) {
+  const node = element('button', label);
+  node.type = 'button';
+  node.addEventListener('click', run);
+  return node;
+}
+function save() {
+  try { localStorage.setItem(key, JSON.stringify(state)); return true; }
+  catch { return false; }
+}
+
+let view = 'tasks';
+let active = null;
+let mode = 'Ask';
+
+function showReader(doc) {
+  active = doc;
+  mode = 'Ask';
+  draw();
+}
+
+function draw() {
+  library.replaceChildren();
+  library.hidden = view === 'tasks';
+  workspace.dataset.view = view;
+  controls.forEach(control => control.setAttribute('aria-pressed', String(control.dataset.workspaceView === view)));
+  const existingPill = workspace.querySelector('.hub-autohide-pill');
+  if (view === 'tasks') {
+    existingPill?.remove();
+    return;
+  }
+  if (!existingPill) {
+    const pill = element('span', 'Hub auto-hidden · Focus mode');
+    pill.className = 'hub-autohide-pill';
+    workspace.querySelector('#sample-navigation')?.append(pill);
+  }
+
+  if (view === 'council') {
+    const head = element('div');
+    head.className = 'reader-actions';
+    const title = element('h3', 'Personal Council');
+    const infoBtn = button(showGroupInfo ? 'Hide Group Info' : 'Group Info', () => {
+      showGroupInfo = !showGroupInfo;
+      draw();
+    });
+    infoBtn.setAttribute('aria-pressed', String(showGroupInfo));
+    const reflectBtn = button('Reflect now', () => {
+      councilMessages.push({
+        from: 'Nightly Reflection',
+        text: 'Promoted 2 verified project lessons from Tier-2 overlays into Tier-1 Master Agent state (0 extra tokens).',
+      });
+      draw();
+    });
+    head.append(infoBtn, reflectBtn);
+
+    const pills = element('div');
+    pills.className = 'council-pills';
+    for (const c of councilCitizens) {
+      const p = button(c.label, () => { selectedCitizen = c.id; draw(); });
+      p.setAttribute('aria-pressed', String(selectedCitizen === c.id));
+      pills.append(p);
+    }
+
+    library.append(title, head, pills);
+
+    if (showGroupInfo) {
+      const infoCard = element('div');
+      infoCard.className = 'council-group-info';
+      const activeCitizen = councilCitizens.find(c => c.id === selectedCitizen) || councilCitizens[0];
+      infoCard.append(
+        element('h4', `${activeCitizen.label} · Worldview & Persona Tuning`),
+        element('p', activeCitizen.worldview),
+        element('p', `Saved lessons: ${activeCitizen.lessons} · Current tone: ${activeCitizen.tone} · PC Backup: chat.sqlite3 + Discord (30s watchdog)`),
+      );
+      const toneBar = element('div');
+      toneBar.className = 'reader-actions';
+      for (const tone of ['Direct', 'Analytical', 'Balanced', 'Calm']) {
+        const tBtn = button(`Tone: ${tone}`, () => {
+          activeCitizen.tone = tone;
+          draw();
+        });
+        tBtn.setAttribute('aria-pressed', String(activeCitizen.tone === tone));
+        toneBar.append(tBtn);
+      }
+      infoCard.append(toneBar);
+      library.append(infoCard);
+    }
+
+    const thread = element('ul');
+    thread.className = 'council-thread';
+    for (const msg of councilMessages) {
+      const item = element('li');
+      const who = element('strong', msg.from + ': ');
+      item.append(who, document.createTextNode(msg.text));
+      thread.append(item);
+    }
+
+    const form = element('form');
+    const input = element('input');
+    input.placeholder = `Message ${selectedCitizen === 'auto' ? 'Council (Auto)' : '@' + selectedCitizen}...`;
+    input.setAttribute('aria-label', 'Personal Council message');
+    input.required = true;
+    const send = element('button', 'Send to Council');
+    send.type = 'submit';
+    form.append(input, send);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      const citizen = councilCitizens.find(c => c.id === selectedCitizen) || councilCitizens[0];
+      councilMessages.push({ from: 'You', text });
+      councilMessages.push({
+        from: `${citizen.label} (${citizen.tone})`,
+        text: `Logged in ${activeModeTab} scope and mirrored fail-open to Discord #council. Next step queued with Tier-2 project overlay attached.`,
+      });
+      draw();
+    });
+
+    library.append(thread, form);
+    return;
+  }
+
+  if (view === 'projects') {
+    const list = element('ul');
+    list.className = projectViewMode === 'grid' ? 'projects-grid-view' : 'projects-list-view';
+    list.dataset.viewMode = projectViewMode;
+    for (const project of state.projects) {
+      const row = element('li');
+      const slug = project.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project';
+      const scopedBtn = button('Scoped project chat', () => {
+        window.dispatchEvent(new CustomEvent('memory:open-scoped-chat', {
+          detail: { scopeKey: 'project:' + slug, scopeTitle: project.title },
+        }));
+      });
+      const meta = element('div');
+      meta.className = 'reader-actions';
+      meta.append(element('span', project.status), scopedBtn);
+      row.append(element('h4', project.title), element('p', project.summary), meta);
+      list.append(row);
+    }
+    const form = element('form');
+    const title = element('input');
+    title.placeholder = 'Project title';
+    title.setAttribute('aria-label', 'Project title');
+    title.maxLength = 100;
+    title.required = true;
+    const add = element('button', 'Add project');
+    add.type = 'submit';
+    form.append(title, add);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (!title.value.trim()) return;
+      state.projects.push({ title: title.value.trim(), summary: 'New project', status: 'Planning' });
+      save();
+      draw();
+    });
+    library.append(element('h3', 'Projects'), form, list);
+    return;
+  }
+
+  if (!active) {
+    const title = element('h3', 'Documents');
+    const form = element('form');
+    const query = element('input');
+    query.setAttribute('aria-label', 'Document title or ID');
+    query.placeholder = 'Document title or ID';
+    query.required = true;
+    const status = element('p');
+    status.setAttribute('role', 'status');
+    form.append(query, element('button', 'Open document'));
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      try {
+        const match = resolveDocument(state.documents, query.value);
+        if (match) showReader(match);
+        else status.textContent = 'No document matches that title or ID.';
+      } catch (error) { status.textContent = error.message; }
+    });
+    const list = element('ul');
+    for (const doc of state.documents) {
+      const row = element('li');
+      row.append(button(doc.title, () => showReader(doc)));
+      list.append(row);
+    }
+    library.append(title, form, list, status);
+    return;
+  }
+
+  const doc = active;
+  const actionBar = element('div');
+  actionBar.className = 'reader-actions';
+  actionBar.append(button('Back to Library', () => { active = null; draw(); }));
+  for (const label of ['Ask', 'Modify']) {
+    const control = button(label, () => { mode = label; draw(); });
+    control.setAttribute('aria-pressed', String(mode === label));
+    actionBar.append(control);
+  }
+  actionBar.append(button('Scoped document chat', () => {
+    window.dispatchEvent(new CustomEvent('memory:open-scoped-chat', {
+      detail: { scopeKey: 'document:' + doc.id, scopeTitle: doc.title },
+    }));
+  }));
+  const status = element('p');
+  status.setAttribute('role', 'status');
+  library.append(element('h3', doc.title), actionBar);
+  if (mode === 'Ask') {
+    const article = element('article');
+    for (const paragraph of doc.markdown.split(/\n\s*\n/)) {
+      if (!paragraph.startsWith('# ')) article.append(element('p', paragraph));
+    }
+    const form = element('form');
+    const query = element('input');
+    query.placeholder = 'Ask about this document';
+    query.setAttribute('aria-label', 'Question about this document');
+    query.required = true;
+    form.append(query, element('button', 'Ask document'));
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const passages = askDocument(doc.markdown, query.value);
+      status.textContent = passages.length ? passages.join('\n\n') : 'No matching passage in this document.';
+    });
+    library.append(article, form);
+  } else {
+    const form = element('form');
+    const edit = element('textarea');
+    edit.setAttribute('aria-label', 'Document draft');
+    edit.value = doc.markdown;
+    edit.maxLength = 24000;
+    edit.required = true;
+    const discard = button('Discard draft', () => {
+      window.dispatchEvent(new CustomEvent('memory:confirm-action', {
+        detail: {
+          title: 'Discard draft?',
+          message: 'Revert unsaved edits in this document draft?',
+          confirmLabel: 'Discard draft',
+          onConfirm: () => {
+            edit.value = doc.markdown;
+            status.textContent = 'Draft reverted.';
+          },
+        },
+      }));
+    });
+    form.append(edit, element('button', 'Save document'), discard);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      doc.markdown = edit.value;
+      status.textContent = save() ? 'Saved on this device.' : 'Saved for this visit.';
+    });
+    library.append(form);
+  }
+  status.className = 'reader-status';
+  library.append(status);
+}
+
+for (const control of controls) {
+  control.addEventListener('click', () => { view = control.dataset.workspaceView; active = null; draw(); });
+}
+
+workspace.querySelector('#memory-ideas').addEventListener('click', () => {
+  openIdeas('memory', () => [
+    ...state.projects,
+    ...Array.from(workspace.querySelectorAll('#tasks-list .task-title'), item => ({ title: item.textContent })),
+  ], prompt => {
+    if (prompt.startsWith('Outline a small project')) {
+      view = 'projects';
+      draw();
+      const title = library.querySelector('input');
+      title.value = prompt;
+      title.focus();
+      return;
+    }
+    view = 'tasks';
+    draw();
+    const input = workspace.querySelector('#new-task-input');
+    input.value = prompt;
+    input.focus();
+  });
+});
+draw();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/demo-library-offline.js').catch(() => {});
+}

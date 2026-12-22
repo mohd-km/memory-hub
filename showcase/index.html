@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <title>Personal Agent Memory Hub</title>
+    <meta
+      name="description"
+      content="Personal Agent Memory Hub: 5-tab super-app workspace with Grid/List toggle, docked Personal Council, PC Backup watchdog, five inline approval gates, and cross-surface task threads."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://hub.mohammed-km.in/" />
+    <meta property="og:title" content="Personal Agent Memory Hub" />
+    <meta property="og:description" content="Personal Agent Memory Hub: 5-tab super-app workspace with Grid/List toggle, docked Personal Council, PC Backup watchdog, five inline approval gates, and cross-surface task threads." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Personal Agent Memory Hub" />
+    <meta name="twitter:description" content="Personal Agent Memory Hub: 5-tab super-app workspace with Grid/List toggle, docked Personal Council, PC Backup watchdog, five inline approval gates, and cross-surface task threads." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Caudex:wght@400;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/mkm-topbar.css?v=wrap20261205" />
+    <link rel="stylesheet" href="/mkm-typography.css" />
+    <link rel="stylesheet" href="/styles.css?v=20261209" />
+    <link rel="stylesheet" href="/ideas.css">
+  <link rel="stylesheet" href="/workspace.css">
+</head>
+  <body>
+    <header class="mkm-topbar">
+      <div class="mkm-topbar-inner">
+        <div class="mkm-brand">
+          <span class="mkm-brand-mark" aria-hidden="true">
+            <img src="/icon.svg" alt="" width="24" height="24" />
+          </span>
+          <span class="mkm-brand-name">Personal Agent Memory Hub</span>
+        </div>
+      <a class="mkm-topbar-projects" href="https://www.mohammed-km.in/projects" aria-label="View all projects"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="4.5" height="4.5" rx="1"/><rect x="9.5" y="2" width="4.5" height="4.5" rx="1"/><rect x="2" y="9.5" width="4.5" height="4.5" rx="1"/><rect x="9.5" y="9.5" width="4.5" height="4.5" rx="1"/></svg><span>Projects</span></a>
+      </div>
+      <nav class="mkm-secnav" aria-label="Page sections">
+        <div class="mkm-secnav-inner">
+          <div class="mkm-secnav-track">
+            <span class="mkm-secnav-slider" aria-hidden="true"></span>
+            <a class="mkm-secnav-link is-active" href="#overview" aria-current="location">Overview</a>
+            <a class="mkm-secnav-link" href="#prototype">Interactive Prototype</a>
+            <a class="mkm-secnav-link" href="#how-it-works">How It Works</a>
+            <a class="mkm-secnav-link" href="#surfaces">Connected Tools</a>
+            <a class="mkm-secnav-link" href="#open-source">Open-Source Repository</a>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main id="top">
+      <!-- 1. CLEAN EDITORIAL HERO -->
+      <section id="overview" class="hero">
+        <div class="container">
+          <div class="eyebrow">PERSONAL OPERATING SYSTEM &middot; 5-TAB SUPER-APP, PERSONAL COUNCIL &amp; PC BACKUP</div>
+          <h1 class="hero-title">Personal Agent Memory Hub</h1>
+          <p class="hero-thesis">
+            The 5-tab super-app control surface for my Personal Operating System (Memory, Research, Build, Operations, Network). Unifies daily tasks, a Google Drive-style Grid/List project view toggle, a docked Personal Council with Auto/explicit citizen pills and Group Info persona tuning, 30s PC Backup (chat.sqlite3 + Discord watchdog), five inline approval gates, and shared cross-surface threads.
+          </p>
+          <div class="hero-actions">
+            <a href="#prototype" class="btn btn-primary">Open the interactive hub</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. CENTERPIECE: INTERACTIVE MEMORY HUB IN REALISTIC DEVICE FRAME -->
+      <section id="prototype" class="section section-bordered">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <div class="section-kicker">INTERACTIVE PROTOTYPE</div>
+              <h2 class="section-title">Tasks, projects and documents in one workspace</h2>
+            </div>
+            <p class="section-desc">
+              Switch across the 5 super-app tabs (Memory, Research, Build, Operations, Network), toggle Projects between Grid and List view (saved to localStorage), open the docked Personal Council with Auto/explicit citizen pills and Group Info Reflect/persona tuning, or test Send vs Ask, SSE events, and zero-token fast-read.
+            </p>
+          </div>
+
+          <div class="device-frame" aria-label="Personal Agent Memory Hub interactive prototype">
+            <div class="device-chrome">
+              <div class="window-dots" aria-hidden="true">
+                <span class="dot dot-red"></span>
+                <span class="dot dot-amber"></span>
+                <span class="dot dot-green"></span>
+              </div>
+              <div class="mobile-notch" aria-hidden="true"></div>
+              <div class="window-address">
+                <span class="address-lock" aria-hidden="true"></span>
+                <span>hub.local / today</span>
+              </div>
+              <div class="window-status-pill">
+                <span class="status-dot"></span>
+                <span>Demo workspace</span>
+              </div>
+            </div>
+
+            <div class="hub-app-shell" id="sample-workspace">
+              <div class="superapp-mode-bar" id="superapp-mode-bar" role="tablist" aria-label="5-tab super-app modes">
+                <button type="button" class="mode-tab is-active" data-mode-tab="memory" aria-selected="true">Memory</button>
+                <button type="button" class="mode-tab" data-mode-tab="research" aria-selected="false">Research</button>
+                <button type="button" class="mode-tab" data-mode-tab="build" aria-selected="false">Build</button>
+                <button type="button" class="mode-tab" data-mode-tab="operations" aria-selected="false">Operations</button>
+                <button type="button" class="mode-tab" data-mode-tab="network" aria-selected="false">Network</button>
+              </div>
+              <nav id="sample-navigation" aria-label="Workspace">
+                <button type="button" data-workspace-view="tasks" aria-pressed="true">Tasks</button>
+                <button type="button" data-workspace-view="projects" aria-pressed="false">Projects</button>
+                <button type="button" data-workspace-view="documents" aria-pressed="false">Documents</button>
+                <button type="button" id="projects-view-toggle" aria-label="Toggle Grid or List view" title="Toggle Grid/List view (localStorage)">List view</button>
+                <button type="button" data-workspace-view="council" aria-pressed="false">Council</button>
+                <button type="button" id="memory-ideas" aria-label="Ideas" title="Ideas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 18h6m-5 3h4m-5-6c0-2-3-3-3-7a6 6 0 0 1 12 0c0 4-3 5-3 7"/></svg></button>
+              </nav>
+              <section id="sample-library" aria-label="Library" hidden></section>
+              <!-- Section Tile Summary Strip -->
+              <div class="section-tiles-strip" aria-label="Hub section counts">
+                <a href="#hub-tasks-card" class="mini-tile tile-indigo">
+                  <span class="tile-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                  </span>
+                  <span class="tile-meta"><strong>Tasks</strong><span id="count-tasks">3</span></span>
+                </a>
+                <a href="#hub-approvals-card" class="mini-tile tile-amber">
+                  <span class="tile-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  </span>
+                  <span class="tile-meta"><strong>Waiting</strong><span id="count-approvals">5</span></span>
+                </a>
+                <a href="#hub-running-card" class="mini-tile tile-blue">
+                  <span class="tile-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                  </span>
+                  <span class="tile-meta"><strong>Running</strong><span id="count-running">2</span></span>
+                </a>
+                <a href="#hub-queued-card" class="mini-tile tile-violet">
+                  <span class="tile-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  </span>
+                  <span class="tile-meta"><strong>Queued</strong><span id="count-queued">2</span></span>
+                </a>
+                <a href="#hub-failed-card" class="mini-tile tile-red">
+                  <span class="tile-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                  </span>
+                  <span class="tile-meta"><strong>Failed</strong><span id="count-failed">2</span></span>
+                </a>
+              </div>
+
+              <div class="hub-scroll-body">
+                <form id="quick-task-form" aria-label="Route a quick task">
+                  <input aria-label="Quick task" placeholder="Route a quick task" maxlength="160" required>
+                  <select aria-label="Send task to"><option value="">Choose automatically</option><option>Memory</option><option>Research</option><option>Build</option></select>
+                  <button type="submit">Queue task</button><output role="status"></output>
+                </form>
+                <!-- Universal Task Context Hub Card (Teal) -->
+                <section id="hub-context-card" class="hub-card ctx-hub-card">
+                  <div class="hub-card-head">
+                    <div class="hub-card-title-wrap">
+                      <span class="section-icon-tile tile-teal" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                      </span>
+                      <div>
+                        <h3 class="hub-card-title">Universal Task Context Hub</h3>
+                        <p class="hub-card-sub">Start on any surface, continue the exact same thread anywhere</p>
+                      </div>
+                    </div>
+                    <span class="count-pill pill-teal" id="ctx-id-pill">ctx_deploy_042</span>
+                  </div>
+
+                  <!-- Hub-and-Spoke Cross-Surface SVG -->
+                  <div class="ctx-svg-wrap">
+                    <svg class="ctx-svg" viewBox="0 0 820 124" role="img" aria-label="All input and output surfaces connected to one Universal Task Context Hub">
+                      <line x1="168" y1="30" x2="318" y2="62" stroke="#99f6e4" stroke-width="2" />
+                      <line x1="168" y1="62" x2="318" y2="62" stroke="#0f766e" stroke-width="2.2" />
+                      <line x1="168" y1="94" x2="318" y2="62" stroke="#99f6e4" stroke-width="2" />
+                      <line x1="502" y1="62" x2="652" y2="30" stroke="#99f6e4" stroke-width="2" />
+                      <line x1="502" y1="62" x2="652" y2="62" stroke="#0f766e" stroke-width="2.2" />
+                      <line x1="502" y1="62" x2="652" y2="94" stroke="#99f6e4" stroke-width="2" />
+
+                      <rect x="12" y="14" width="156" height="28" rx="7" fill="#ffffff" stroke="#cbd5e1" />
+                      <text x="90" y="32" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">Telegram Bot</text>
+
+                      <rect x="12" y="48" width="156" height="28" rx="7" fill="#ffffff" stroke="#cbd5e1" />
+                      <text x="90" y="66" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">Voice Agent</text>
+
+                      <rect x="12" y="82" width="156" height="28" rx="7" fill="#ffffff" stroke="#cbd5e1" />
+                      <text x="90" y="100" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">Private Web Apps</text>
+
+                      <rect x="318" y="24" width="184" height="76" rx="12" fill="#f0fdfa" stroke="#0f766e" stroke-width="2" />
+                      <text x="410" y="48" text-anchor="middle" font-size="10" font-weight="700" fill="#0f766e" letter-spacing="0.06em">SHARED CONTEXT HUB</text>
+                      <text x="410" y="68" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Universal Task Thread</text>
+                      <text x="410" y="86" text-anchor="middle" font-size="10.5" fill="#475569">Goal · Turns · Redacted · Isolated</text>
+
+                      <rect x="652" y="14" width="156" height="28" rx="7" fill="#ffffff" stroke="#cbd5e1" />
+                      <text x="730" y="32" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">Antigravity</text>
+
+                      <rect x="652" y="48" width="156" height="28" rx="7" fill="#ffffff" stroke="#cbd5e1" />
+                      <text x="730" y="66" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">Codex CLI</text>
+
+                      <rect x="652" y="82" width="156" height="28" rx="7" fill="#ffffff" stroke="#cbd5e1" />
+                      <text x="730" y="100" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">Claude Code</text>
+                    </svg>
+                  </div>
+
+                  <div class="ctx-controls-row">
+                    <div class="ctx-thread-tabs" id="ctx-thread-tabs" role="tablist" aria-label="Sample universal task threads"></div>
+                  </div>
+
+                  <div class="ctx-goal-bar" id="ctx-goal-bar"></div>
+                  <div class="ctx-timeline" id="ctx-timeline"></div>
+
+                  <div class="ctx-handoff-bar">
+                    <span class="ctx-handoff-label">Continue this exact thread on:</span>
+                    <div class="ctx-surface-btns" id="ctx-surface-btns"></div>
+                  </div>
+                </section>
+
+                <!-- Live Activity Stream & Engine Priority Card -->
+                <section id="hub-live-ops-card" class="hub-card">
+                  <div class="hub-card-head">
+                    <div class="hub-card-title-wrap">
+                      <span class="section-icon-tile tile-teal" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                      </span>
+                      <div>
+                        <h3 class="hub-card-title">Live Activity Stream, Engine Priority &amp; PC Backup</h3>
+                        <p class="hub-card-sub">SSE event ring, zero-token fast-read, 3-state failover, and PC Backup (chat.sqlite3 + Discord · 30s watchdog)</p>
+                      </div>
+                    </div>
+                    <span class="count-pill pill-teal" id="sse-status-pill">Live Stream · #3</span>
+                  </div>
+
+                  <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+                    <div class="job-meta" id="provider-policy-summary"></div>
+                    <button type="button" class="btn-ghost-sm" id="toggle-provider-policy-btn" aria-expanded="false">Manage engine switches</button>
+                  </div>
+
+                  <div class="hub-list" id="provider-policy-list" hidden>
+                    <!-- Rendered by app.js -->
+                  </div>
+                  <div class="job-meta" id="provider-soonest-reset" style="margin-top: 8px;"></div>
+
+                  <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid #e2e8f0;">
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                      <strong style="font-size:0.8rem;">Zero-Token Fast-Read:</strong>
+                      <div class="fast-read-btn-group" style="display:inline-flex; flex-wrap:nowrap; align-items:center; gap:6px;">
+                        <button type="button" class="btn-ghost-sm fast-read-btn" data-fast-query="status">Status</button>
+                        <button type="button" class="btn-ghost-sm fast-read-btn" data-fast-query="waiting">Waiting</button>
+                        <button type="button" class="btn-ghost-sm fast-read-btn" data-fast-query="providers">Providers</button>
+                      </div>
+                    </div>
+                    <span class="count-pill pill-green" id="fast-read-badge">0 tokens · &lt;1 ms</span>
+                  </div>
+                  <div class="diagnosis-box" id="fast-read-output" style="margin-top:8px;"></div>
+                  <div class="hub-list" id="sse-events-list" style="margin-top:10px;">
+                    <!-- Rendered by app.js -->
+                  </div>
+                </section>
+
+                <!-- Tasks Card (Indigo) -->
+                <section id="hub-tasks-card" class="hub-card">
+                  <div class="hub-card-head">
+                    <div class="hub-card-title-wrap">
+                      <span class="section-icon-tile tile-indigo" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                      </span>
+                      <div>
+                        <h3 class="hub-card-title">Tasks</h3>
+                        <p class="hub-card-sub">Send to execute end to end, or Ask without starting a run</p>
+                      </div>
+                    </div>
+                    <span class="count-pill pill-indigo" id="tasks-pill">3 open</span>
+                  </div>
+
+                  <form class="add-task-form" id="add-task-form">
+                    <input
+                      type="text"
+                      id="new-task-input"
+                      placeholder="Add a task (e.g. Review cloud backup log)..."
+                      aria-label="New task title"
+                    />
+                    <button type="submit" class="btn-indigo">Add task</button>
+                  </form>
+
+                  <div class="hub-list" id="tasks-list">
+                    <!-- Rendered by app.js -->
+                  </div>
+                </section>
+
+                <!-- Approvals Card (Amber) -->
+                <section id="hub-approvals-card" class="hub-card">
+                  <div class="hub-card-head">
+                    <div class="hub-card-title-wrap">
+                      <span class="section-icon-tile tile-amber" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                      </span>
+                      <div>
+                        <h3 class="hub-card-title">Waiting</h3>
+                        <p class="hub-card-sub">Hard human blockers only · 7-day auto-expiry · 5 inline control types</p>
+                      </div>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button type="button" class="btn-ghost-sm" id="test-nonblocker-btn">Test routine reject</button>
+                      <button type="button" class="btn-ghost-sm" id="reset-approvals-btn">Reset 5 samples</button>
+                    </div>
+                  </div>
+                  <div class="diagnosis-box" id="blocker-admission-note" hidden style="margin-bottom:10px;"></div>
+
+                  <div class="hub-list" id="approvals-list">
+                    <!-- Rendered by app.js -->
+                  </div>
+                </section>
+
+                <!-- Queue Controls -->
+                <div class="queues-toolbar">
+                  <span class="queues-toolbar-label">Job Queues</span>
+                  <button type="button" class="btn-ghost-sm" id="toggle-queues-btn">Collapse all</button>
+                </div>
+
+                <!-- Collapsible Job Queues -->
+                <div class="queues-grid">
+                  <!-- Running (Blue) -->
+                  <details id="hub-running-card" class="hub-card hub-collapsible" open>
+                    <summary class="hub-card-head hub-summary">
+                      <div class="hub-card-title-wrap">
+                        <span class="section-icon-tile tile-blue" aria-hidden="true">
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                        </span>
+                        <div>
+                          <h3 class="hub-card-title">Running</h3>
+                          <p class="hub-card-sub">Work in progress</p>
+                        </div>
+                      </div>
+                      <span class="count-pill pill-blue" id="running-pill">2 active</span>
+                    </summary>
+                    <div class="hub-list hub-collapsible-body" id="running-list"></div>
+                  </details>
+
+                  <!-- Queued (Violet) -->
+                  <details id="hub-queued-card" class="hub-card hub-collapsible" open>
+                    <summary class="hub-card-head hub-summary">
+                      <div class="hub-card-title-wrap">
+                        <span class="section-icon-tile tile-violet" aria-hidden="true">
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        </span>
+                        <div>
+                          <h3 class="hub-card-title">Queued</h3>
+                          <p class="hub-card-sub">Waiting for slot or window</p>
+                        </div>
+                      </div>
+                      <span class="count-pill pill-violet" id="queued-pill">2 waiting</span>
+                    </summary>
+                    <div class="hub-list hub-collapsible-body" id="queued-list"></div>
+                  </details>
+
+                  <!-- Failed (Red) -->
+                  <details id="hub-failed-card" class="hub-card hub-collapsible" open>
+                    <summary class="hub-card-head hub-summary">
+                      <div class="hub-card-title-wrap">
+                        <span class="section-icon-tile tile-red" aria-hidden="true">
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        </span>
+                        <div>
+                          <h3 class="hub-card-title">Failed</h3>
+                          <p class="hub-card-sub">Diagnose interrupted runs before retrying</p>
+                        </div>
+                      </div>
+                      <span class="count-pill pill-red" id="failed-pill">2 need attention</span>
+                    </summary>
+                    <div class="hub-list hub-collapsible-body" id="failed-list"></div>
+                  </details>
+
+                  <!-- Completed (Green) -->
+                </div>
+              </div>
+
+              <!-- 8-second Undo Toast (inside app shell) -->
+              <div class="undo-toast" id="undo-toast" hidden role="status" aria-live="polite">
+                <span id="undo-toast-text">Task completed.</span>
+                <button type="button" class="undo-btn" id="undo-btn">Undo (8s)</button>
+              </div>
+
+              <!-- Raised Warm-Amber Ask Bar at bottom of frame -->
+              <div class="ask-bar-dock">
+                <div class="ask-bar">
+                  <span class="ask-bar-badge">INPUT ENGINE</span>
+                  <input
+                    type="text"
+                    id="ask-bar-input"
+                    placeholder="Ask your Memory Hub anything (or click Ask on a task)..."
+                    aria-label="Ask your Memory Hub"
+                  />
+                  <button type="button" class="btn-ghost-sm" id="open-history-bar-btn">History</button>
+                  <button type="button" class="btn-amber" id="open-ask-btn">Ask</button>
+                </div>
+              </div>
+
+              <!-- Custom In-App Confirmation Modal (zero native dialogs) -->
+              <div class="ask-drawer-backdrop" id="confirm-modal-backdrop" hidden></div>
+              <div class="confirm-modal" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" hidden>
+                <h3 id="confirm-modal-title" style="margin:0 0 8px; font-size:1.05rem;">Confirm action</h3>
+                <p id="confirm-modal-message" style="margin:0 0 14px; font-size:0.88rem; color:#475569;"></p>
+                <div style="display:flex; justify-content:flex-end; gap:8px;">
+                  <button type="button" class="btn-ghost-sm" id="confirm-modal-cancel">Cancel</button>
+                  <button type="button" class="btn-red" id="confirm-modal-ok">Confirm</button>
+                </div>
+              </div>
+
+              <!-- Slide-over Unified Input Engine Drawer -->
+              <div class="ask-drawer-backdrop" id="ask-drawer-backdrop" hidden></div>
+              <aside class="ask-drawer" id="ask-drawer" hidden aria-label="Unified Input Engine drawer">
+                <div class="ask-drawer-head">
+                  <div>
+                    <div class="panel-label" id="ask-drawer-kicker">UNIFIED INPUT ENGINE</div>
+                    <h3 class="ask-drawer-title" id="ask-drawer-title">Ask Memory Hub</h3>
+                  </div>
+                  <div class="ask-head-actions">
+                    <button type="button" class="btn-ghost-sm" id="toggle-history-btn">History</button>
+                    <button type="button" class="btn-ghost-sm" id="clear-history-btn">Clear</button>
+                    <button type="button" class="btn-ghost-sm" id="close-ask-btn" aria-label="Close Ask drawer">Close</button>
+                  </div>
+                </div>
+                <div class="ask-drawer-controls">
+                  <select id="ask-engine-select" aria-label="Choose CLI agent or API key">
+                    <option value="Auto (CLI / API)">Runner: Auto (CLI / API)</option>
+                    <option value="Claude CLI">Runner: Claude CLI</option>
+                    <option value="Codex CLI">Runner: Codex CLI</option>
+                    <option value="Gemini CLI">Runner: Gemini CLI</option>
+                    <option value="LLM API Key">Runner: LLM API Key</option>
+                  </select>
+                  <select id="ask-node-select" aria-label="Choose node">
+                    <option value="Local PC">Node: Local PC</option>
+                    <option value="Cloud Node A">Node: Cloud Node A</option>
+                  </select>
+                </div>
+                <div class="ask-messages" id="ask-messages"></div>
+                <div class="ask-composer-wrap">
+                  <div class="ask-context-bar" id="ask-context-bar" hidden>
+                    <div class="ask-context-copy">
+                      <span class="ask-context-label" id="ask-context-label">Replying to</span>
+                      <span class="ask-context-text" id="ask-context-text"></span>
+                    </div>
+                    <button type="button" class="btn-ghost-xs" id="cancel-context-btn" aria-label="Cancel quote or edit">Cancel</button>
+                  </div>
+                  <div class="ask-attachments" id="ask-attachments" hidden></div>
+                  <form class="ask-drawer-form" id="ask-drawer-form">
+                    <button type="button" class="btn-ghost-sm ask-attach-btn" id="ask-attach-btn" title="Attach sample text file" aria-label="Attach text file">Attach</button>
+                    <input
+                      type="text"
+                      id="ask-drawer-input"
+                      placeholder="Type a question..."
+                      aria-label="Question for Memory Hub"
+                    />
+                    <button type="submit" class="btn-amber" id="ask-submit-btn">Send</button>
+                  </form>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. ILLUSTRATIVE HOW IT WORKS SECTION -->
+      <section id="how-it-works" class="section section-bordered">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <div class="section-kicker">HOW IT WORKS</div>
+              <h2 class="section-title">Designed for calm, fast daily triage</h2>
+            </div>
+            <p class="section-desc">
+              Every card maps directly to the markdown files and approval gates in the shared brain folder.
+            </p>
+          </div>
+
+          <div class="steps-grid steps-grid-4">
+            <article class="step-card step-teal">
+              <div class="step-badge">01 &middot; UNIVERSAL TASK CONTEXT HUB</div>
+              <h3>One shared thread across every surface</h3>
+              <p>Telegram, Voice Agent, private web apps, Antigravity, Codex, and Claude all read and write the same context ID. Start a task on a phone call and continue it in Codex without repeating a word.</p>
+            </article>
+            <article class="step-card step-indigo">
+              <div class="step-badge">02 &middot; DOCKED PERSONAL COUNCIL &amp; GROUP INFO</div>
+              <h3>Auto or explicit citizen summoning</h3>
+              <p>Open the docked Personal Council from Tasks or Projects to summon specialists with Auto or explicit citizen pills (@Memory, @Research, @Build, @Operations, @Network, @Health), inspect worldviews in Group Info, trigger Reflect, and tune personas.</p>
+            </article>
+            <article class="step-card step-amber">
+              <div class="step-badge">03 &middot; 5-TAB SUPER-APP, GRID/LIST &amp; PC BACKUP</div>
+              <h3>Fast triage across every device</h3>
+              <p>Switch seamlessly across 5 specialist tabs, toggle Projects between compact List and Grid views (persisted per device in localStorage), and rely on the 30s PC Backup watchdog mirroring chat.sqlite3 and Discord continuity.</p>
+            </article>
+            <article class="step-card step-blue">
+              <div class="step-badge">04 &middot; ASK / SEND SPLIT &amp; DIAGNOSE-FIRST RECOVERY</div>
+              <h3>Safe task execution and unified Input Engine</h3>
+              <p>Split open tasks cleanly between Send (execute end to end) and Ask (discuss in context). Interrupted runs require Diagnose before retrying so partial work is never duplicated, and the unified Input Engine adds delivery ticks, quoted replies, inline edits, attachments, one-tap retry, and two-tap clear.</p>
+            </article>
+          </div>
+
+          <div class="story-card">
+            <p><span class="story-beat">The problem</span>When you use Telegram on the go, a voice agent while walking, web apps for review, and Antigravity, Codex, or Claude at your desk, every tool normally traps context in its own silo.</p>
+            <p><span class="story-beat">How it works</span>The Universal Task Context Hub stores one redacted thread per task across every surface, while pulling tasks, five approval gates, and live job queues onto a single page.</p>
+            <p class="story-try"><span class="story-beat">Try this first</span>Click <strong>Send</strong> vs <strong>Ask</strong> on any open task, click <strong>Diagnose</strong> on the interrupted job in the Failed queue to inspect partial work before continuing, or open the <strong>Input Engine</strong> bar at the bottom to test delivery ticks, quoted replies, editing a sent message, file attachments, and two-tap Clear.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. CONNECTED PERSONAL OPERATING SYSTEM TOOLS -->
+      <section id="surfaces" class="section section-bordered" aria-labelledby="surfaces-heading">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <div class="section-kicker">OPEN-SOURCE PERSONAL STACK</div>
+              <h2 id="surfaces-heading" class="section-title">Connected Personal Operating System Tools</h2>
+            </div>
+            <p class="section-desc">
+              In the connected system, <a style="color: #0f766e; font-weight: 600; text-decoration: underline; text-underline-offset: 2px;" href="https://hub.mohammed-km.in/">Memory Hub</a>, <a style="color: #0f766e; font-weight: 600; text-decoration: underline; text-underline-offset: 2px;" href="https://council.mohammed-km.in/">Agent Council</a>, <a style="color: #0f766e; font-weight: 600; text-decoration: underline; text-underline-offset: 2px;" href="https://desk.mohammed-km.in/">Research Desk</a> and <a style="color: #0f766e; font-weight: 600; text-decoration: underline; text-underline-offset: 2px;" href="https://builder.mohammed-km.in/">Build Pipeline</a> share a cross-app Hub, Personal Council, and quick-task routing.
+            </p>
+          </div>
+
+          <div class="surfaces-grid">
+            <article class="surface-card" style="--card-accent: #6d28d9;">
+              <div>
+                <h3>Agent Council</h3>
+                <p>Personal Council Stage 2 with 6 stateful Master Agents, Tier-1/Tier-2 project memory overlays, and Level 1–4 Adaptive Swarm Ladder.</p>
+              </div>
+              <div>
+                <a href="https://council.mohammed-km.in" class="surface-btn">View</a>
+              </div>
+            </article>
+            <article class="surface-card" style="--card-accent: #b45309;">
+              <div>
+                <h3>Input Engine</h3>
+                <p>Unified composer with delivery ticks, quoted replies, scoped chats, and zero-token fast-read queries.</p>
+              </div>
+              <div>
+                <a href="https://input.mohammed-km.in" class="surface-btn">View</a>
+              </div>
+            </article>
+            <article class="surface-card" style="--card-accent: #5865f2;">
+              <div>
+                <h3>Discord Agent</h3>
+                <p>Multi-channel Discord front door bridging messages, approvals, and live SSE event updates into Memory Hub.</p>
+              </div>
+              <div>
+                <a href="https://discord.mohammed-km.in" class="surface-btn">View</a>
+              </div>
+            </article>
+            <article class="surface-card" style="--card-accent: #0f766e;">
+              <div>
+                <h3>Agent Intent Router</h3>
+                <p>Three-layer department classifier and zero-LLM intent, tool, and playbook router ahead of the engine.</p>
+              </div>
+              <div>
+                <a href="https://router.mohammed-km.in" class="surface-btn">View</a>
+              </div>
+            </article>
+            <article class="surface-card" style="--card-accent: #1e40af;">
+              <div>
+                <h3>Personal Operating System</h3>
+                <p>Interactive architecture walkthrough of the 3-surface Personal OS, Agent Council, 3-layer Engine, and main-only deploy guardrails.</p>
+              </div>
+              <div>
+                <a href="https://brain.mohammed-km.in" class="surface-btn">View</a>
+              </div>
+            </article>
+            <article class="surface-card" style="--card-accent: #4f46e5;">
+              <div>
+                <h3>Multi-Node Agent Engine</h3>
+                <p>Routes tasks across local CLIs, provider failover, and PC + cloud compute nodes.</p>
+              </div>
+              <div>
+                <a href="https://engine.mohammed-km.in" class="surface-btn">View</a>
+              </div>
+            </article>
+            <article class="surface-card" style="--card-accent: #1d4ed8;">
+              <div>
+                <h3>Deep Research Report Desk</h3>
+                <p>Report-first workspace with inline SVG charts to ingest new ideas into the brain.</p>
+              </div>
+              <div>
+                <a href="https://desk.mohammed-km.in" class="surface-btn">View</a>
+              </div>
+            </article>
+            <article class="surface-card" style="--card-accent: #047857;">
+              <div>
+                <h3>Software Build Pipeline</h3>
+                <p>Staged Idea to Spec, Approval, Build, and Verification workflow for software.</p>
+              </div>
+              <div>
+                <a href="https://builder.mohammed-km.in" class="surface-btn">View</a>
+              </div>
+            </article>
+            <article class="surface-card" style="--card-accent: #7c3aed;">
+              <div>
+                <h3>Personal Network and People Graph</h3>
+                <p>Calm personal CRM for circles, warm intro paths, meeting prep, and opportunities.</p>
+              </div>
+              <div>
+                <a href="https://people.mohammed-km.in" class="surface-btn">View</a>
+              </div>
+            </article>
+            <article class="surface-card" style="--card-accent: #0284c7;">
+              <div>
+                <h3>Telegram Agent Control Desk</h3>
+                <p>Mobile chat front door with allowlist auth, inline Approve/Decline buttons, and briefings.</p>
+              </div>
+              <div>
+                <a href="https://telegram.mohammed-km.in" class="surface-btn">View</a>
+              </div>
+            </article>
+            <article class="surface-card" style="--card-accent: #0f766e;">
+              <div>
+                <h3>Call Agent</h3>
+                <p>Real-time phone front door with strict Owner vs. Guest lanes and mid-call tool calling.</p>
+              </div>
+              <div>
+                <a href="https://call.mohammed-km.in" class="surface-btn">View</a>
+              </div>
+            </article>
+            <article class="surface-card" style="--card-accent: #0d9488;">
+              <div>
+                <h3>Live Voice Assistant</h3>
+                <p>Direct browser voice orb powered by Gemini Live WebSocket primary with ElevenLabs WebRTC fallback.</p>
+              </div>
+              <div>
+                <a href="https://talk.mohammed-km.in" class="surface-btn">View</a>
+              </div>
+            </article>
+            <article class="surface-card" style="--card-accent: #0369a1;">
+              <div>
+                <h3>Agent Browser Bridge</h3>
+                <p>Encrypted browser session bridge across PC and cloud with isolated tab leases and portal guardrails.</p>
+              </div>
+              <div>
+                <a href="https://browser.mohammed-km.in" class="surface-btn">View</a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. BOTTOM SECTION ONLY: OPEN-SOURCE ON GITHUB -->
+      <section id="open-source" class="section section-bordered oss-section">
+        <div class="container">
+          <div class="oss-card">
+            <div class="oss-copy">
+              <div class="section-kicker">OPEN-SOURCE REPOSITORY</div>
+              <h2 class="section-title">Run it yourself (Open-Source on GitHub)</h2>
+              <p>
+                Extracted from the daily control plane behind my Personal Operating System. Private accounts and personal keys are removed so anyone can self-host 5-tab task triage, Grid/List project views, Personal Council rooms, inline approval gates, and cross-surface agent threads under the MIT licence.
+              </p>
+            </div>
+            <div class="oss-action">
+              <a
+                href="https://github.com/mohd-km/memory-hub"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-primary btn-oss"
+              >
+                View Open-Source Code on GitHub
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <div class="footer-title">Personal Agent Memory Hub</div>
+          <p class="footer-note">
+            Everything on this page runs in your browser with sample data. No AI is called and no personal data is used.
+          </p>
+        </div>
+        <div class="footer-meta">
+          <a href="https://mohammed-km.in" target="_blank" rel="noopener noreferrer">mohammed-km.in</a>
+          <span class="sep" aria-hidden="true">/</span>
+          <a href="#top">Back to top</a>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="/app.js?v=20261211"></script>
+    <script type="module" src="/workspace.js"></script>
+    <script defer src="/section-nav.js?v=segmented"></script>
+  </body>
+</html>

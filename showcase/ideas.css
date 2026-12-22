@@ -1,0 +1,9 @@
+
+.demo-ideas { --idea-bg: #fff; --idea-ink: #1c2320; width: min(460px, calc(100vw - 28px)); max-height: 85dvh; padding: 18px; border: 1px solid #d5dad6; border-radius: 16px; background: var(--idea-bg); color: var(--idea-ink); }
+.demo-ideas::backdrop { background: rgb(18 24 20 / 44%); }
+.demo-ideas h3 { margin: 0 0 12px; }
+.demo-ideas-actions, .demo-ideas li { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.demo-ideas ul { list-style: none; padding: 0; display: grid; gap: 6px; }
+.demo-ideas button { min-height: 40px; padding: 4px 10px; text-align: left; border: 1px solid #d5dad6; border-radius: 9px; color: inherit; background: transparent; cursor: pointer; }
+.demo-ideas button:hover { background: #eaf3ee; color: #17241d; }
+.demo-ideas button:disabled { opacity: .7; cursor: default; }
