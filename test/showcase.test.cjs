@@ -5,11 +5,11 @@ const path = require('node:path');
 const html = fs.readFileSync(path.join(__dirname, '../showcase/index.html'), 'utf8');
 
 test('each related tool has a demo and public source link', () => {
-  const rows = [...html.matchAll(/<div class="tool-actions">([\s\S]*?)<\/div>/g)];
+  const rows = [...html.matchAll(/<div class="surface-card-actions">([\s\S]*?)<\/div>/g)];
   assert.equal(rows.length, 13);
   for (const [, row] of rows) {
     assert.match(row, /href="https:\/\/[a-z-]+\.mohammed-km\.in\/?"[^>]*>View<\/a>/);
-    assert.match(row, /href="https:\/\/github\.com\/mohd-km(?:\/[a-z-]+|\?tab=repositories&amp;type=public)"[^>]*>GitHub<\/a>/);
+    assert.match(row, /href="https:\/\/github\.com\/mohd-km(?:\/[a-z-]+|\?tab=repositories&amp;type=public)"[^>]*>\s*<svg width="15" height="15".*<\/svg>\s*<span>GitHub<\/span>\s*<\/a>/);
   }
   assert.ok(html.indexOf('>Connected Tools</h2>') < html.indexOf('>Open-Source Repository</h2>'));
 });
