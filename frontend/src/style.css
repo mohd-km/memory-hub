@@ -435,3 +435,11 @@ dialog .toasts { bottom: 105px; }
 .file-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: .74rem; background: var(--paper); overflow-wrap: anywhere; }
 .chip-remove { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: .95rem; line-height: 1; padding: 0 2px; }
 .attach { padding-inline: 9px; }
+
+.engine-panel[open] { display: block; padding: 20px; overflow: auto; }
+.engine-panel section { padding-block: 14px; border-bottom: 1px solid var(--line); }
+.engine-panel label { display: grid; gap: 6px; margin-block: 16px; }
+.engine-panel .states { display: flex; touch-action: pan-y; margin-block: 10px; }
+.engine-panel .states button { flex: 1; padding-inline: 4px; }
+.engine-panel button[aria-pressed=true] { outline: 2px solid currentColor; }
+.engine-panel [role=alert] { color: var(--red-fg); }

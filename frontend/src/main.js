@@ -1,3 +1,5 @@
+import { openEngine } from './engine-modal.js'
+
 import { bindComposer, callbackControl, confirmModal, hubButton, ideaButton, setComposerText } from './workspace-ui.js'
 import { mountLibrary } from './library.js'
 import '@fontsource-variable/inter'
@@ -808,3 +810,4 @@ window.addEventListener('online', () => refresh(true))
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => {})
 }
+get('engine-open').addEventListener('click', openEngine)
