@@ -1062,7 +1062,7 @@ renderAskMessages();
 renderLiveOps();
 runFastRead('status');
 
-/* Universal Task Context Hub interactive module (5 Dec 2026) */
+/* Task history interactive module (5 Dec 2026) */
 (function initUniversalContextHub() {
   const tabsEl = document.getElementById('ctx-thread-tabs');
   const goalEl = document.getElementById('ctx-goal-bar');
