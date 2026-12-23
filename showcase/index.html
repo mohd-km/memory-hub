@@ -7,26 +7,26 @@
     <title>Personal Agent Memory Hub</title>
     <meta
       name="description"
-      content="See which tasks need your attention, what’s running and what’s finished. Open a project to read its notes, approve a request or pick up a conversation on another device."
+      content="See which jobs can resume when capacity returns, which need a decision and which need investigation."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://hub.mohammed-km.in/" />
     <meta property="og:title" content="Personal Agent Memory Hub" />
-    <meta property="og:description" content="See which tasks need your attention, what’s running and what’s finished. Open a project to read its notes, approve a request or pick up a conversation on another device." />
+    <meta property="og:description" content="See which jobs can resume when capacity returns, which need a decision and which need investigation." />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Personal Agent Memory Hub" />
-    <meta name="twitter:description" content="See which tasks need your attention, what’s running and what’s finished. Open a project to read its notes, approve a request or pick up a conversation on another device." />
+    <meta name="twitter:description" content="See which jobs can resume when capacity returns, which need a decision and which need investigation." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Caudex:wght@400;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/mkm-topbar.css?v=20261223-m2" />
-    <link rel="stylesheet" href="/mkm-typography.css?v=20261223-m2" />
-    <link rel="stylesheet" href="/styles.css?v=20261223-m2" />
-    <link rel="stylesheet" href="/ideas.css?v=20261223-m2">
-  <link rel="stylesheet" href="/workspace.css?v=20261223-m2">
+    <link rel="stylesheet" href="/mkm-topbar.css?v=20261223-lg1" />
+    <link rel="stylesheet" href="/mkm-typography.css?v=20261223-lg1" />
+    <link rel="stylesheet" href="/styles.css?v=20261223-lg1" />
+    <link rel="stylesheet" href="/ideas.css?v=20261223-lg1">
+  <link rel="stylesheet" href="/workspace.css?v=20261223-lg1">
 </head>
   <body>
     <header class="mkm-topbar">
@@ -59,7 +59,8 @@
         <div class="container">
           <div class="eyebrow">TASKS AND PROJECTS</div>
           <h1 class="hero-title">Personal Agent Memory Hub</h1>
-          <p class="hero-thesis">A project can start with a note on a phone and continue hours later at a desk. Memory Hub keeps the conversation, related documents and outstanding tasks together. A request that needs approval stays visible with the reason it paused, while other work continues. Each completed task keeps its result with the original request. The sample workspace follows a project from its first notes through a decision, so someone returning after a break can see what changed and where to pick up.</p>
+          <p class="hero-thesis">I built Memory Hub to see which jobs need a decision from me. A build waiting for space can stay in the queue. A purchase that needs approval comes to me with the reason it stopped and a way to respond.</p>
+          <p class="hero-thesis">I can open the same task on another device, read the conversation and check the result against what I asked for. If a run fails, the task keeps the failure details so I can investigate before trying again.</p>
           <div class="hero-actions">
             <a href="#prototype" class="btn btn-primary">Interactive workspace</a>
           </div>
@@ -74,7 +75,7 @@
               <div class="section-kicker">INTERACTIVE PROTOTYPE</div>
               <h2 class="section-title">Tasks, projects and documents in one workspace</h2>
             </div>
-            <p class="section-desc">Open a sample project, switch between the list and grid, or check Waiting to see which decisions need your input.</p>
+            <p class="section-desc">Open a sample project and compare Queued, Waiting and Failed. Which task will resume when capacity returns, which needs your answer and which needs investigation?</p>
           </div>
 
           <div class="device-frame" aria-label="Personal Agent Memory Hub interactive prototype">
@@ -152,7 +153,7 @@
                   <select aria-label="Send task to"><option value="">Choose automatically</option><option>Memory</option><option>Research</option><option>Build</option></select>
                   <button type="submit">Queue task</button><output role="status"></output>
                 </form>
-                <!-- Universal Task Context Hub Card (Teal) -->
+                <!-- Task history Card (Teal) -->
                 <section id="hub-context-card" class="hub-card ctx-hub-card">
                   <div class="hub-card-head">
                     <div class="hub-card-title-wrap">
@@ -160,8 +161,8 @@
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
                       </span>
                       <div>
-                        <h3 class="hub-card-title">Universal Task Context Hub</h3>
-                        <p class="hub-card-sub">Start on any surface, continue the exact same thread anywhere</p>
+                        <h3 class="hub-card-title">Task history</h3>
+                        <p class="hub-card-sub">Open the same task from another device</p>
                       </div>
                     </div>
                     <span class="count-pill pill-teal" id="ctx-id-pill">ctx_deploy_042</span>
@@ -169,7 +170,7 @@
 
                   <!-- Hub-and-Spoke Cross-Surface SVG -->
                   <div class="ctx-svg-wrap">
-                    <svg class="ctx-svg" viewBox="0 0 820 124" role="img" aria-label="All input and output surfaces connected to one Universal Task Context Hub">
+                    <svg class="ctx-svg" viewBox="0 0 820 124" role="img" aria-label="All input and output surfaces connected to one Task history">
                       <line x1="168" y1="30" x2="318" y2="62" stroke="#99f6e4" stroke-width="2" />
                       <line x1="168" y1="62" x2="318" y2="62" stroke="#0f766e" stroke-width="2.2" />
                       <line x1="168" y1="94" x2="318" y2="62" stroke="#99f6e4" stroke-width="2" />
@@ -223,8 +224,8 @@
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
                       </span>
                       <div>
-                        <h3 class="hub-card-title">Live Activity Stream, Engine Priority &amp; PC Backup</h3>
-                        <p class="hub-card-sub">Follow progress and see when the backup computer takes over.</p>
+                        <h3 class="hub-card-title">Progress and backup computer</h3>
+                        <p class="hub-card-sub">Follow progress and see when work moves to the backup computer.</p>
                       </div>
                     </div>
                     <span class="count-pill pill-teal" id="sse-status-pill">Live Stream · #3</span>
@@ -266,7 +267,7 @@
                       </span>
                       <div>
                         <h3 class="hub-card-title">Tasks</h3>
-                        <p class="hub-card-sub">Send to execute end to end, or Ask without starting a run</p>
+                        <p class="hub-card-sub">Ask starts a discussion. Send starts the work.</p>
                       </div>
                     </div>
                     <span class="count-pill pill-indigo" id="tasks-pill">3 open</span>
@@ -296,7 +297,7 @@
                       </span>
                       <div>
                         <h3 class="hub-card-title">Waiting</h3>
-                        <p class="hub-card-sub">Hard human blockers only · 7-day auto-expiry · 5 inline control types</p>
+                        <p class="hub-card-sub">An unanswered request expires after seven days.</p>
                       </div>
                     </div>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -469,7 +470,7 @@
               <h2 class="section-title">How to manage a task</h2>
             </div>
             <p class="section-desc">
-              Keep the discussion, files and decisions for each task together.
+              A task record links the request, discussion and result.
             </p>
           </div>
 
@@ -477,22 +478,22 @@
             <article class="step-card step-teal">
               <div class="step-badge">01 · HISTORY</div>
               <h3>Continue on another device</h3>
-              <p>Start a task on your phone and open the same conversation on your computer.</p>
+              <p>A connected app can reopen that record for another assistant.</p>
             </article>
             <article class="step-card step-indigo">
               <div class="step-badge">02 · ADVICE</div>
               <h3>Choose who answers</h3>
-              <p>Ask a specialist for help or let the app choose one based on your question.</p>
+              <p>Choose a specialist or let the app recommend one.</p>
             </article>
             <article class="step-card step-amber">
               <div class="step-badge">03 · PROJECTS</div>
               <h3>Find a file quickly</h3>
-              <p>Browse a grid of projects or use a compact list. The app remembers your choice.</p>
+              <p>Changing the project view changes how you browse the work and leaves the task history intact.</p>
             </article>
             <article class="step-card step-blue">
               <div class="step-badge">04 · DECISIONS</div>
               <h3>Choose when work starts</h3>
-              <p>Use Ask to discuss an idea or Send to start work. Check a failed task before trying it again.</p>
+              <p>A request that needs a person can ask for a decision, a code or another specific response.</p>
             </article>
           </div>
 
@@ -725,11 +726,11 @@
       </div>
     </footer>
 
-    <script type="module" src="/app.js?v=20261223-m2"></script>
-    <script type="module" src="/workspace.js?v=20261223-m2"></script>
-    <script defer src="/section-nav.js?v=20261223-m2"></script>
+    <script type="module" src="/app.js?v=20261223-lg1"></script>
+    <script type="module" src="/workspace.js?v=20261223-lg1"></script>
+    <script defer src="/section-nav.js?v=20261223-lg1"></script>
   <script>
-    document.querySelectorAll('.mkm-secnav a[href^="#"], .hero-actions a[href^="#"]').forEach(link => {
+    document.querySelectorAll('.hero-actions a[href^="#"]').forEach(link => {
       link.addEventListener('click', event => {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
         const section = document.getElementById(link.hash.slice(1));
