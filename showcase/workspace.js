@@ -14,7 +14,7 @@ const seed = {
 const key = 'sample-memory-workspace';
 const viewModeKey = 'mkm-projects-view-mode';
 const councilCitizens = [
-  { id: 'auto', label: 'Auto', worldview: 'Routes automatically to the right specialist or convenes 2–3 citizens when cross-domain trade-offs appear.', lessons: 12, tone: 'Balanced' },
+  { id: 'auto', label: 'Auto', worldview: 'Routes automatically to the right specialist or convenes two or three assistants when cross-domain trade-offs appear.', lessons: 12, tone: 'Balanced' },
   { id: 'memory', label: '@Memory', worldview: 'Guards continuity, canonical files, and clean cross-surface state across all 5 tabs.', lessons: 9, tone: 'Direct' },
   { id: 'research', label: '@Research', worldview: 'First-principles evidence, primary sources, and explicit uncertainty bounds.', lessons: 14, tone: 'Analytical' },
   { id: 'build', label: '@Build', worldview: 'Radical simplicity, clean pushed main-only deploys, and verified readback.', lessons: 16, tone: 'Pragmatic' },
@@ -35,7 +35,7 @@ let activeModeTab = 'memory';
 let selectedCitizen = 'auto';
 let showGroupInfo = false;
 let councilMessages = [
-  { from: 'Council (Auto)', text: 'Personal Council ready. Pick Auto or summon any citizen pill (@Memory, @Research, @Build, @Operations, @Network, @Health). Mirrored fail-open with Discord #council.' },
+  { from: 'Council (Auto)', text: 'Choose an assistant or pick Auto to let the app decide who can help.' },
 ];
 const workspace = document.getElementById('sample-workspace');
 const library = workspace.querySelector('#sample-library');
@@ -116,7 +116,7 @@ function draw() {
   if (view === 'council') {
     const head = element('div');
     head.className = 'reader-actions';
-    const title = element('h3', 'Personal Council');
+    const title = element('h3', 'Team chat');
     const infoBtn = button(showGroupInfo ? 'Hide Group Info' : 'Group Info', () => {
       showGroupInfo = !showGroupInfo;
       draw();
@@ -125,7 +125,7 @@ function draw() {
     const reflectBtn = button('Reflect now', () => {
       councilMessages.push({
         from: 'Nightly Reflection',
-        text: 'Promoted 2 verified project lessons from Tier-2 overlays into Tier-1 Master Agent state (0 extra tokens).',
+        text: 'Saved two lessons for future projects.',
       });
       draw();
     });
@@ -176,7 +176,7 @@ function draw() {
     const form = element('form');
     const input = element('input');
     input.placeholder = `Message ${selectedCitizen === 'auto' ? 'Council (Auto)' : '@' + selectedCitizen}...`;
-    input.setAttribute('aria-label', 'Personal Council message');
+    input.setAttribute('aria-label', 'Team chat message');
     input.required = true;
     const send = element('button', 'Send to Council');
     send.type = 'submit';
@@ -189,7 +189,7 @@ function draw() {
       councilMessages.push({ from: 'You', text });
       councilMessages.push({
         from: `${citizen.label} (${citizen.tone})`,
-        text: `Logged in ${activeModeTab} scope and mirrored fail-open to Discord #council. Next step queued with Tier-2 project overlay attached.`,
+        text: `Saved in ${activeModeTab} and shared with Discord. The next step is queued.`,
       });
       draw();
     });
