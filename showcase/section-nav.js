@@ -22,6 +22,18 @@
       activeIndex = index;
     }
 
+    if (window.innerWidth <= 640) {
+      const visible = row.getBoundingClientRect();
+      const pill = link.getBoundingClientRect();
+      if (pill.left < visible.left || pill.right > visible.right) {
+        row.scrollTo({
+          left: row.scrollLeft + (pill.left + pill.right - visible.left - visible.right) / 2,
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+        });
+      }
+      return;
+    }
+
     slider.style.width = `${link.offsetWidth}px`;
     slider.style.transform = `translateX(${link.offsetLeft - 4}px)`;
     slider.style.opacity = '1';

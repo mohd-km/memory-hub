@@ -193,35 +193,6 @@
   border-color: #d4d4d0;
   box-shadow: 0 1px 3px rgba(17, 17, 17, 0.08);
 }
-@media (max-width: 640px) {
-  .mkm-secnav-inner {
-    padding: 6px 12px;
-    overflow-x: visible;
-  }
-  .mkm-secnav-track {
-    display: flex;
-    flex-wrap: wrap;
-    width: 100%;
-    flex-shrink: 1;
-    gap: 4px;
-    padding: 4px;
-  }
-  .mkm-secnav-slider {
-    display: none;
-  }
-  .mkm-secnav-link {
-    flex: 1 1 auto;
-    min-height: 30px;
-    padding: 4px 10px;
-    font-size: 12px;
-    text-align: center;
-  }
-  .mkm-secnav-link.is-active {
-    background: #ffffff;
-    border-color: #d4d4d0;
-    box-shadow: 0 1px 3px rgba(17, 17, 17, 0.08);
-  }
-}
 html { scroll-behavior: smooth; }
 [data-mkm-section], section[id] { scroll-margin-top: 112px; }
 
@@ -240,7 +211,7 @@ html { scroll-padding-top: var(--mkm-secnav-extra-offset, 0px); }
   .mkm-brand-name { font-size: 17px; line-height: 1.2; }
 }
 
-/* Mobile formatting polish (21 Dec 2026): balanced topbar + uniform grid section menu */
+/* Compact mobile topbar and single-row section navigation. */
 @media (max-width: 640px) {
   .mkm-topbar-inner {
     gap: 8px !important;
@@ -263,39 +234,28 @@ html { scroll-padding-top: var(--mkm-secnav-extra-offset, 0px); }
   }
   .mkm-secnav-inner {
     padding: 6px 12px;
-    overflow-x: visible;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
   }
+  .mkm-secnav-inner::-webkit-scrollbar { display: none; }
   .mkm-secnav-track {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: stretch;
-    width: 100%;
-    max-width: 100%;
-    flex-shrink: 1;
+    display: inline-flex;
+    flex-wrap: nowrap;
+    width: max-content;
+    min-width: 100%;
     gap: 4px;
     padding: 4px;
     box-sizing: border-box;
   }
-  .mkm-secnav-slider {
-    display: none;
-  }
+  .mkm-secnav-slider { display: none; }
   .mkm-secnav-link {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 0;
-    min-height: 32px;
-    padding: 5px 8px;
-    font-size: 12px;
-    line-height: 1.2;
-    text-align: center;
+    flex: 0 0 auto;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    box-sizing: border-box;
-  }
-  .mkm-secnav-track > a.mkm-secnav-link:last-of-type:nth-of-type(odd) {
-    grid-column: 1 / -1;
+    min-height: 30px;
+    padding: 5px 12px;
+    font-size: 12.5px;
+    text-align: center;
   }
   .mkm-secnav-link.is-active {
     background: #ffffff;
