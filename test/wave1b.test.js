@@ -339,7 +339,7 @@ test('frontend uses custom in-app confirmation modals with zero native browser d
   assert.match(libSrc, /mkm-projects-view-mode/)
   const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
   assert.match(readme, /Digital Brain/)
-  assert.match(readme, /civilization\.mohammed-km\.in/)
+  assert.match(readme, /council\.mohammed-km\.in/)
   assert.match(readme, /mkm-projects-view-mode/)
   assert.match(readme, /chat\.sqlite3/)
 })

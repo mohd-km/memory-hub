@@ -7,15 +7,15 @@
     <title>Personal Agent Memory Hub</title>
     <meta
       name="description"
-      content="Personal Agent Memory Hub: 5-tab super-app workspace with Grid/List toggle, docked Personal Council, PC Backup watchdog, five inline approval gates, and cross-surface task threads."
+      content="See which tasks need your attention, what’s running and what’s finished. Open a project to read its notes, approve a request or pick up a conversation on another device."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://hub.mohammed-km.in/" />
     <meta property="og:title" content="Personal Agent Memory Hub" />
-    <meta property="og:description" content="Personal Agent Memory Hub: 5-tab super-app workspace with Grid/List toggle, docked Personal Council, PC Backup watchdog, five inline approval gates, and cross-surface task threads." />
+    <meta property="og:description" content="See which tasks need your attention, what’s running and what’s finished. Open a project to read its notes, approve a request or pick up a conversation on another device." />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Personal Agent Memory Hub" />
-    <meta name="twitter:description" content="Personal Agent Memory Hub: 5-tab super-app workspace with Grid/List toggle, docked Personal Council, PC Backup watchdog, five inline approval gates, and cross-surface task threads." />
+    <meta name="twitter:description" content="See which tasks need your attention, what’s running and what’s finished. Open a project to read its notes, approve a request or pick up a conversation on another device." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -57,11 +57,9 @@
       <!-- 1. CLEAN EDITORIAL HERO -->
       <section id="overview" class="hero">
         <div class="container">
-          <div class="eyebrow">DIGITAL BRAIN ARCHITECTURE &middot; 5-TAB SUPER-APP, PERSONAL COUNCIL &amp; PC BACKUP</div>
+          <div class="eyebrow">TASKS AND PROJECTS</div>
           <h1 class="hero-title">Personal Agent Memory Hub</h1>
-          <p class="hero-thesis">
-            The 5-tab super-app control surface for my Digital Brain (Memory, Research, Build, Operations, Network). Unifies daily tasks, a Google Drive-style Grid/List project view toggle, a docked Personal Council with Auto/explicit citizen pills and Group Info persona tuning, 30s PC Backup (chat.sqlite3 + Discord watchdog), five inline approval gates, and shared cross-surface threads.
-          </p>
+          <p class="hero-thesis">See which tasks need your attention, what’s running and what’s finished. Open a project to read its notes, approve a request or pick up a conversation on another device.</p>
           <div class="hero-actions">
             <a href="#prototype" class="btn btn-primary">Open the interactive hub</a>
           </div>
@@ -76,9 +74,7 @@
               <div class="section-kicker">INTERACTIVE PROTOTYPE</div>
               <h2 class="section-title">Tasks, projects and documents in one workspace</h2>
             </div>
-            <p class="section-desc">
-              Switch across the 5 super-app tabs (Memory, Research, Build, Operations, Network), toggle Projects between Grid and List view (saved to localStorage), open the docked Personal Council with Auto/explicit citizen pills and Group Info Reflect/persona tuning, or test Send vs Ask, SSE events, and zero-token fast-read.
-            </p>
+            <p class="section-desc">Open a sample project, switch between the list and grid, or check Waiting to see which decisions need your input.</p>
           </div>
 
           <div class="device-frame" aria-label="Personal Agent Memory Hub interactive prototype">
@@ -228,7 +224,7 @@
                       </span>
                       <div>
                         <h3 class="hub-card-title">Live Activity Stream, Engine Priority &amp; PC Backup</h3>
-                        <p class="hub-card-sub">SSE event ring, zero-token fast-read, 3-state failover, and PC Backup (chat.sqlite3 + Discord · 30s watchdog)</p>
+                        <p class="hub-card-sub">Follow progress and see when the backup computer takes over.</p>
                       </div>
                     </div>
                     <span class="count-pill pill-teal" id="sse-status-pill">Live Stream · #3</span>
@@ -470,41 +466,37 @@
           <div class="section-head">
             <div>
               <div class="section-kicker">HOW IT WORKS</div>
-              <h2 class="section-title">Designed for calm, fast daily triage</h2>
+              <h2 class="section-title">How to manage a task</h2>
             </div>
             <p class="section-desc">
-              Every card maps directly to the markdown files and approval gates in the shared brain folder.
+              Keep the discussion, files and decisions for each task together.
             </p>
           </div>
 
           <div class="steps-grid steps-grid-4">
             <article class="step-card step-teal">
-              <div class="step-badge">01 &middot; UNIVERSAL TASK CONTEXT HUB</div>
-              <h3>One shared thread across every surface</h3>
-              <p>Telegram, Voice Agent, private web apps, Antigravity, Codex, and Claude all read and write the same context ID. Start a task on a phone call and continue it in Codex without repeating a word.</p>
+              <div class="step-badge">01 · HISTORY</div>
+              <h3>Continue on another device</h3>
+              <p>Start a task on your phone and open the same conversation on your computer.</p>
             </article>
             <article class="step-card step-indigo">
-              <div class="step-badge">02 &middot; DOCKED PERSONAL COUNCIL &amp; GROUP INFO</div>
-              <h3>Auto or explicit citizen summoning</h3>
-              <p>Open the docked Personal Council from Tasks or Projects to summon specialists with Auto or explicit citizen pills (@Memory, @Research, @Build, @Operations, @Network, @Health), inspect worldviews in Group Info, trigger Reflect, and tune personas.</p>
+              <div class="step-badge">02 · ADVICE</div>
+              <h3>Choose who answers</h3>
+              <p>Ask a specialist for help or let the app choose one based on your question.</p>
             </article>
             <article class="step-card step-amber">
-              <div class="step-badge">03 &middot; 5-TAB SUPER-APP, GRID/LIST &amp; PC BACKUP</div>
-              <h3>Fast triage across every device</h3>
-              <p>Switch seamlessly across 5 specialist tabs, toggle Projects between compact List and Grid views (persisted per device in localStorage), and rely on the 30s PC Backup watchdog mirroring chat.sqlite3 and Discord continuity.</p>
+              <div class="step-badge">03 · PROJECTS</div>
+              <h3>Find a file quickly</h3>
+              <p>Browse a grid of projects or use a compact list. The app remembers your choice.</p>
             </article>
             <article class="step-card step-blue">
-              <div class="step-badge">04 &middot; ASK / SEND SPLIT &amp; DIAGNOSE-FIRST RECOVERY</div>
-              <h3>Safe task execution and unified Input Engine</h3>
-              <p>Split open tasks cleanly between Send (execute end to end) and Ask (discuss in context). Interrupted runs require Diagnose before retrying so partial work is never duplicated, and the unified Input Engine adds delivery ticks, quoted replies, inline edits, attachments, one-tap retry, and two-tap clear.</p>
+              <div class="step-badge">04 · DECISIONS</div>
+              <h3>Choose when work starts</h3>
+              <p>Use Ask to discuss an idea or Send to start work. Check a failed task before trying it again.</p>
             </article>
           </div>
 
-          <div class="story-card">
-            <p><span class="story-beat">The problem</span>When you use Telegram on the go, a voice agent while walking, web apps for review, and Antigravity, Codex, or Claude at your desk, every tool normally traps context in its own silo.</p>
-            <p><span class="story-beat">How it works</span>The Universal Task Context Hub stores one redacted thread per task across every surface, while pulling tasks, five approval gates, and live job queues onto a single page.</p>
-            <p class="story-try"><span class="story-beat">Try this first</span>Click <strong>Send</strong> vs <strong>Ask</strong> on any open task, click <strong>Diagnose</strong> on the interrupted job in the Failed queue to inspect partial work before continuing, or open the <strong>Input Engine</strong> bar at the bottom to test delivery ticks, quoted replies, editing a sent message, file attachments, and two-tap Clear.</p>
-          </div>
+
         </div>
       </section>
 
@@ -513,130 +505,141 @@
         <div class="container">
           <div class="section-head">
             <div>
-              <div class="section-kicker">OPEN-SOURCE PERSONAL STACK</div>
-              <h2 id="surfaces-heading" class="section-title">Connected Digital Brain Tools</h2>
+              <div class="section-kicker">RELATED PROJECTS</div>
+              <h2 id="surfaces-heading" class="section-title">Connected Tools</h2>
             </div>
-            <p class="section-desc">
-              In the connected system, <a style="color: #0f766e; font-weight: 600; text-decoration: underline; text-underline-offset: 2px;" href="https://hub.mohammed-km.in/">Memory Hub</a>, <a style="color: #0f766e; font-weight: 600; text-decoration: underline; text-underline-offset: 2px;" href="https://council.mohammed-km.in/">Agent Council</a>, <a style="color: #0f766e; font-weight: 600; text-decoration: underline; text-underline-offset: 2px;" href="https://desk.mohammed-km.in/">Research Desk</a> and <a style="color: #0f766e; font-weight: 600; text-decoration: underline; text-underline-offset: 2px;" href="https://builder.mohammed-km.in/">Build Pipeline</a> share a cross-app Hub, Personal Council, and quick-task routing.
-            </p>
+            <p class="section-desc">Try a demo or open the source code for each tool.</p>
           </div>
 
           <div class="surfaces-grid">
             <article class="surface-card" style="--card-accent: #6d28d9;">
               <div>
                 <h3>Agent Council</h3>
-                <p>Personal Council Stage 2 with 6 stateful Master Agents, Tier-1/Tier-2 project memory overlays, and Level 1–4 Adaptive Swarm Ladder.</p>
+                <p>Compare advice from several assistants before making a decision.</p>
               </div>
-              <div>
+              <div class="tool-actions">
                 <a href="https://council.mohammed-km.in" class="surface-btn">View</a>
+                <a href="https://github.com/mohd-km/agent-council" class="surface-btn">GitHub</a>
               </div>
             </article>
             <article class="surface-card" style="--card-accent: #b45309;">
               <div>
                 <h3>Input Engine</h3>
-                <p>Unified composer with delivery ticks, quoted replies, scoped chats, and zero-token fast-read queries.</p>
+                <p>Switch between typing and speaking without losing your conversation.</p>
               </div>
-              <div>
+              <div class="tool-actions">
                 <a href="https://input.mohammed-km.in" class="surface-btn">View</a>
+                <a href="https://github.com/mohd-km/input-engine" class="surface-btn">GitHub</a>
               </div>
             </article>
             <article class="surface-card" style="--card-accent: #5865f2;">
               <div>
                 <h3>Discord Agent</h3>
-                <p>Multi-channel Discord front door bridging messages, approvals, and live SSE event updates into Memory Hub.</p>
+                <p>Keep conversations and updates in a separate room for each project.</p>
               </div>
-              <div>
+              <div class="tool-actions">
                 <a href="https://discord.mohammed-km.in" class="surface-btn">View</a>
+                <a href="https://github.com/mohd-km/discord-agent" class="surface-btn">GitHub</a>
               </div>
             </article>
             <article class="surface-card" style="--card-accent: #0f766e;">
               <div>
                 <h3>Agent Intent Router</h3>
-                <p>Three-layer department classifier and zero-LLM intent, tool, and playbook router ahead of the engine.</p>
+                <p>Send each request to the assistant best suited to handle it.</p>
               </div>
-              <div>
+              <div class="tool-actions">
                 <a href="https://router.mohammed-km.in" class="surface-btn">View</a>
+                <a href="https://github.com/mohd-km/agent-intent-router" class="surface-btn">GitHub</a>
               </div>
             </article>
             <article class="surface-card" style="--card-accent: #1e40af;">
               <div>
                 <h3>Digital Brain Architecture</h3>
-                <p>Interactive architecture walkthrough of the 3-surface Personal OS, Agent Council, 3-layer Engine, and main-only deploy guardrails.</p>
+                <p>See how notes, tasks and conversations stay connected across devices.</p>
               </div>
-              <div>
+              <div class="tool-actions">
                 <a href="https://brain.mohammed-km.in" class="surface-btn">View</a>
+                <a href="https://github.com/mohd-km?tab=repositories&amp;type=public" class="surface-btn">GitHub</a>
               </div>
             </article>
             <article class="surface-card" style="--card-accent: #4f46e5;">
               <div>
                 <h3>Multi-Node Agent Engine</h3>
-                <p>Routes tasks across local CLIs, provider failover, and PC + cloud compute nodes.</p>
+                <p>Share work across computers and track the cost of each task.</p>
               </div>
-              <div>
+              <div class="tool-actions">
                 <a href="https://engine.mohammed-km.in" class="surface-btn">View</a>
+                <a href="https://github.com/mohd-km/agent-engine" class="surface-btn">GitHub</a>
               </div>
             </article>
             <article class="surface-card" style="--card-accent: #1d4ed8;">
               <div>
                 <h3>Deep Research Report Desk</h3>
-                <p>Report-first workspace with inline SVG charts to ingest new ideas into the brain.</p>
+                <p>Read research reports and check the sources behind each finding.</p>
               </div>
-              <div>
+              <div class="tool-actions">
                 <a href="https://desk.mohammed-km.in" class="surface-btn">View</a>
+                <a href="https://github.com/mohd-km/research-desk" class="surface-btn">GitHub</a>
               </div>
             </article>
             <article class="surface-card" style="--card-accent: #047857;">
               <div>
                 <h3>Software Build Pipeline</h3>
-                <p>Staged Idea to Spec, Approval, Build, and Verification workflow for software.</p>
+                <p>Follow a software change from the first plan to the live release.</p>
               </div>
-              <div>
+              <div class="tool-actions">
                 <a href="https://builder.mohammed-km.in" class="surface-btn">View</a>
+                <a href="https://github.com/mohd-km/build-pipeline" class="surface-btn">GitHub</a>
               </div>
             </article>
             <article class="surface-card" style="--card-accent: #7c3aed;">
               <div>
                 <h3>Personal Network and People Graph</h3>
-                <p>Calm personal CRM for circles, warm intro paths, meeting prep, and opportunities.</p>
+                <p>Keep contact details and meeting notes together for your next conversation.</p>
               </div>
-              <div>
+              <div class="tool-actions">
                 <a href="https://people.mohammed-km.in" class="surface-btn">View</a>
+                <a href="https://github.com/mohd-km/people-network" class="surface-btn">GitHub</a>
               </div>
             </article>
             <article class="surface-card" style="--card-accent: #0284c7;">
               <div>
                 <h3>Telegram Agent Control Desk</h3>
-                <p>Mobile chat front door with allowlist auth, inline Approve/Decline buttons, and briefings.</p>
+                <p>Check tasks and approve requests from a Telegram chat.</p>
               </div>
-              <div>
+              <div class="tool-actions">
                 <a href="https://telegram.mohammed-km.in" class="surface-btn">View</a>
+                <a href="https://github.com/mohd-km/telegram-agent" class="surface-btn">GitHub</a>
               </div>
             </article>
             <article class="surface-card" style="--card-accent: #0f766e;">
               <div>
                 <h3>Call Agent</h3>
-                <p>Real-time phone front door with strict Owner vs. Guest lanes and mid-call tool calling.</p>
+                <p>Turn a phone conversation into a summary and a list of next steps.</p>
               </div>
-              <div>
+              <div class="tool-actions">
                 <a href="https://call.mohammed-km.in" class="surface-btn">View</a>
+                <a href="https://github.com/mohd-km/voice-agent-bridge" class="surface-btn">GitHub</a>
               </div>
             </article>
             <article class="surface-card" style="--card-accent: #0d9488;">
               <div>
                 <h3>Live Voice Assistant</h3>
-                <p>Direct browser voice orb powered by Gemini Live WebSocket primary with ElevenLabs WebRTC fallback.</p>
+                <p>Talk through a task and continue the conversation by typing.</p>
               </div>
-              <div>
+              <div class="tool-actions">
                 <a href="https://talk.mohammed-km.in" class="surface-btn">View</a>
+                <a href="https://github.com/mohd-km/live-voice-assistant" class="surface-btn">GitHub</a>
               </div>
             </article>
             <article class="surface-card" style="--card-accent: #0369a1;">
               <div>
                 <h3>Agent Browser Bridge</h3>
-                <p>Encrypted browser session bridge across PC and cloud with isolated tab leases and portal guardrails.</p>
+                <p>Let an assistant work through a website and pause when you need to sign in.</p>
               </div>
-              <div>
+              <div class="tool-actions">
                 <a href="https://browser.mohammed-km.in" class="surface-btn">View</a>
+                <a href="https://github.com/mohd-km/agent-browser-bridge" class="surface-btn">GitHub</a>
               </div>
             </article>
           </div>
@@ -649,10 +652,8 @@
           <div class="oss-card">
             <div class="oss-copy">
               <div class="section-kicker">OPEN-SOURCE REPOSITORY</div>
-              <h2 class="section-title">Run it yourself (Open-Source on GitHub)</h2>
-              <p>
-                Extracted from the daily control plane behind my Digital Brain. Private accounts and personal keys are removed so anyone can self-host 5-tab task triage, Grid/List project views, Personal Council rooms, inline approval gates, and cross-surface agent threads under the MIT licence.
-              </p>
+              <h2 class="section-title">Open-Source Repository</h2>
+              <p>Download the code and follow the setup guide to run your own copy.</p>
             </div>
             <div class="oss-action">
               <a
@@ -688,5 +689,17 @@
     <script type="module" src="/app.js?v=20261211"></script>
     <script type="module" src="/workspace.js"></script>
     <script defer src="/section-nav.js?v=segmented"></script>
-  </body>
+  <script>
+    document.querySelectorAll('.mkm-secnav a[href^="#"], .hero-actions a[href^="#"]').forEach(link => {
+      link.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+        const section = document.getElementById(link.hash.slice(1));
+        if (!section) return;
+        event.preventDefault();
+        if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+        section.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      });
+    });
+  </script>
+</body>
 </html>

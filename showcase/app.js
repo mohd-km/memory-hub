@@ -178,7 +178,7 @@ let taskAskContext = null;
 let activeScopeKey = null;
 let activeScopeTitle = null;
 
-/* Live SSE Event Ring + 3-State Provider Policy state */
+/* Live activity + 3-State Provider Policy state */
 let sseSeq = 3;
 let liveEvents = [
   { id: 3, type: 'job.running', detail: 'Sync Notion project statuses (Cloud Node A)', at: 'Just now' },
