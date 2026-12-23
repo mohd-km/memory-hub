@@ -89,8 +89,9 @@ svg {
 
 .hero-thesis {
   margin: 0 0 26px;
-  font-size: 16.5px;
-  line-height: 1.62;
+  font-family: var(--mkm-sans);
+  font-size: 16px;
+  line-height: 1.65;
   color: var(--ink-secondary);
   max-width: 66ch;
 }
@@ -1561,7 +1562,7 @@ svg {
 }
 
 /* Portfolio reading width and aligned tool links */
-.hero .hero-thesis, .hero .hero-note { max-width: 860px; font-size: 17px; line-height: 1.6; }
+.hero .hero-thesis { max-width: 860px; }
 .surface-card { display: flex; flex-direction: column; align-items: stretch; }
 
 /* Connected Tools */
