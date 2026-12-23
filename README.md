@@ -238,3 +238,7 @@ configuration. Share the data source with the integration. The token stays
 on the server. Open Projects to refresh the read-only snapshot. **Sync Notion projects** refreshes it on demand, and the saved list remains available offline.
 
 Task, approval and job category labels come from local records. When submitting tasks through the API or tracker, use the category that fits your workflow. Existing categories remain usable in the filters.
+
+### Local Engine controls
+
+The Engine panel reads local provider policy. Cost and share edits last for the current server process. Demo mode adds sample agents and nodes. Starting the sample server changes its displayed status only. Integrations can supply their own `engineControls` adapters to `createHubServer` for tier lookup, startup, sign-in polling and refresh. The usage endpoints accept direct loopback requests only.

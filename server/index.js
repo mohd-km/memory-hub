@@ -70,6 +70,11 @@ const notion = notionProjects(demo ? {} : {
 })
 const server = createHubServer({
   engine, dist, host, contextHub, local, liveEventRing, providerPolicy, fastRead,
+  engineControls: demo ? {
+    nodes: [{ id: "desktop", state: "online" }, { id: "sample-server", state: "off" }],
+    agents: [{ id: "editor", state: "active" }, { id: "archive", state: "locked", ownerLocked: true }],
+    tiers: async () => ["Demo only"], start: async () => {},
+  } : undefined,
   library: libraryRoutes(library, notion), contextToken: process.env.HUB_CONTEXT_TOKEN,
 })
 const tick = () => engine.tick().catch((error) => {

@@ -21,6 +21,7 @@ export function createProviderPolicy({
     if (!id || id.length > 60) {
       throw Object.assign(new Error('Provider ID must be 1 to 60 characters.'), { status: 400 })
     }
+    if (entries.get(id)?.ownerLocked) throw Object.assign(new Error('This account is read-only.'), { status: 403 })
     const state = item.state !== undefined ? normalizeState(item.state) : 'active'
     const quotaRemaining = item.quotaRemaining === undefined
       ? 100
@@ -28,6 +29,7 @@ export function createProviderPolicy({
     const priority = Number.isFinite(Number(item.priority)) ? Number(item.priority) : nextPriority++
     const record = {
       id,
+      ownerLocked: Boolean(item.owner_locked || item.ownerLocked || item.subscription_policy === "owner_locked"),
       label: String(item.label || id).trim().slice(0, 80),
       state,
       priority,
@@ -98,6 +100,7 @@ export function createProviderPolicy({
 
   function setState(id, nextState, extra = {}) {
     const item = get(id)
+    if (item.ownerLocked) throw Object.assign(new Error("This account is read-only."), { status: 403 })
     const state = normalizeState(nextState)
     item.state = state
     if (extra.quotaRemaining !== undefined) {
@@ -157,7 +160,7 @@ export function createProviderPolicy({
     const skip = new Set(exclude.map((entry) => String(entry).toLowerCase()))
     const ordered = list().filter((item) => item.state !== 'off' && !skip.has(item.id))
     const eligible = (tier) => ordered.filter((item) =>
-      item.state === tier && item.quotaRemaining > 0 && (item.cooldownUntil || 0) <= time,
+      !item.ownerLocked && item.state === tier && item.quotaRemaining > 0 && (item.cooldownUntil || 0) <= time,
     )
     const activeChoice = eligible('active')[0]
     if (activeChoice) {

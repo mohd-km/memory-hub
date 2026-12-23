@@ -1,3 +1,4 @@
+import { engineRoutes } from './engine-controls.js'
 import { timingSafeEqual } from 'node:crypto'
 import { createServer } from 'node:http'
 import { createReadStream } from 'node:fs'
@@ -64,13 +65,14 @@ function allowedRequest(req, host, api) {
 
 export function createHubServer({
   engine, dist, host = '127.0.0.1', contextHub, contextToken, local, library,
-  liveEventRing, providerPolicy, fastRead, onError = console.error,
+  liveEventRing, providerPolicy, engineControls, fastRead, onError = console.error,
 }) {
   const contextAuth = contextToken ? Buffer.from('Bearer ' + contextToken) : null
   const localContext = ['127.0.0.1', '::1', 'localhost'].includes(host)
   const loopbackAddresses = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
   const root = resolve(dist)
   const routes = [
+    ...(providerPolicy ? engineRoutes(providerPolicy, engineControls) : []),
     ...(contextHub ? [
       ['POST', /^\/api\/context\/turns$/, (_, body) => contextHub.recordTurn(body), 201],
       ['POST', /^\/api\/context\/read$/, (_, body) => contextHub.readThread(body)],
@@ -155,13 +157,15 @@ export function createHubServer({
             : local
           if (!allowed) throw new ApiError(403, 'Shared task threads require a trusted adapter.')
         }
+        if (pathname.startsWith("/api/memory/") && (!localContext || !loopbackAddresses.has(req.socket.remoteAddress) ||
+          ["forwarded", "x-forwarded-for", "x-forwarded-host"].some(key => key in req.headers))) throw new ApiError(403, "Local controls only.")
         const route = routes.find(([method, pattern]) => req.method === method && pattern.test(pathname))
         if (!route) throw new ApiError(404, 'Unknown API route.')
         const [, pattern, handler, status = 200] = route
         const hasJsonBody = req.headers['content-type']?.split(';')[0].trim().toLowerCase() === 'application/json'
         const bodyless = req.method === 'GET' || (req.method === 'DELETE' && pathname === '/api/threads' && !hasJsonBody)
         const body = bodyless ? {} : await readJson(req)
-        const result = handler(pathname.match(pattern)[1], body, url)
+        const result = await handler(pathname.match(pattern)[1], body, url)
         res.writeHead(status, { ...securityHeaders, 'Content-Type': jsonType, 'Cache-Control': 'no-store' })
         res.end(JSON.stringify(result))
         return
