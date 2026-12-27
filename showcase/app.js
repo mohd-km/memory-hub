@@ -153,7 +153,7 @@ if (askModeToggleBtn) {
     if (askBarInput) {
       askBarInput.placeholder = isMod
         ? 'Describe what to change in Memory Hub...'
-        : 'Ask your Memory Hub anything (or click Ask on a task)...';
+        : 'Ask your Memory Hub anything...';
     }
     if (openAskBtn) openAskBtn.textContent = isMod ? 'Modify' : 'Send';
   });
