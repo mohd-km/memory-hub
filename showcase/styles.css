@@ -1652,3 +1652,7 @@ svg {
 #open-source .repository-banner-link:hover {
   background: #065f46;
 }
+
+/* Composer polish (27 Dec 2026): single-line placeholder never clips mid-word */
+.ask-bar input { text-overflow: ellipsis; }
+.ask-bar-input-box { align-items: center; }
