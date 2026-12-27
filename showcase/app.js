@@ -6,6 +6,24 @@ let tasks = [
 
 const initialApprovals = [
   {
+    id: 'a0',
+    type: 'Review',
+    blocker: 'Spend',
+    expiresDays: 7,
+    title: 'Compare grocery order options',
+    sub: 'Pick a store option to generate a SHA-256 verification receipt before checkout.',
+    info: 'Structured review card: compares verified options with rounded landed cost, ETA, pros and cons, and records a SHA-256 receipt when you select one.',
+    options: [
+      { store: 'Northwind Market', name: 'Weekly pantry basket (12 items)', landedCost: 640, etaMinutes: 25 },
+      { store: 'Greenleaf Delivery', name: 'Weekly pantry basket (12 items)', landedCost: 685, etaMinutes: 15 },
+    ],
+    pros: ['Lower landed cost on Northwind Market', 'Faster delivery window on Greenleaf Delivery'],
+    cons: ['Greenleaf Delivery adds a higher service fee'],
+    resolved: false,
+    resolution: '',
+    receiptHash: ''
+  },
+  {
     id: 'a1',
     type: 'Code',
     blocker: 'Auth / OTP',
@@ -121,6 +139,25 @@ const undoToastText = document.getElementById('undo-toast-text');
 const undoBtn = document.getElementById('undo-btn');
 
 const askBarInput = document.getElementById('ask-bar-input');
+const askModeToggleBtn = document.getElementById('ask-mode-toggle-btn');
+let composerMode = 'ask';
+if (askModeToggleBtn) {
+  askModeToggleBtn.addEventListener('click', () => {
+    composerMode = composerMode === 'ask' ? 'modify' : 'ask';
+    const isMod = composerMode === 'modify';
+    askModeToggleBtn.textContent = isMod ? 'Modify' : 'Ask';
+    askModeToggleBtn.dataset.mode = composerMode;
+    askModeToggleBtn.classList.toggle('is-modify', isMod);
+    askModeToggleBtn.setAttribute('aria-pressed', String(isMod));
+    askModeToggleBtn.setAttribute('aria-label', isMod ? 'Composer mode: Modify. Click to switch to Ask.' : 'Composer mode: Ask. Click to switch to Modify.');
+    if (askBarInput) {
+      askBarInput.placeholder = isMod
+        ? 'Describe what to change in Memory Hub...'
+        : 'Ask your Memory Hub anything (or click Ask on a task)...';
+    }
+    if (openAskBtn) openAskBtn.textContent = isMod ? 'Modify' : 'Send';
+  });
+}
 const openAskBtn = document.getElementById('open-ask-btn');
 const openHistoryBarBtn = document.getElementById('open-history-bar-btn');
 const closeAskBtn = document.getElementById('close-ask-btn');
@@ -466,6 +503,21 @@ function renderTasks() {
   });
 }
 
+async function computeSha256Hex(text) {
+  try {
+    if (globalThis.crypto?.subtle) {
+      const buf = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch {}
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16).padStart(8, '0').repeat(8);
+}
+
 function renderApprovals() {
   approvalsListEl.innerHTML = '';
   approvals.forEach((item) => {
@@ -473,8 +525,27 @@ function renderApprovals() {
     row.className = `approval-row ${item.resolved ? 'is-resolved' : ''}`;
 
     let controlsHtml = '';
+    let extraHtml = '';
     if (item.resolved) {
-      controlsHtml = `<span class="count-pill pill-green">${item.resolution}</span>`;
+      controlsHtml = `<span class="count-pill pill-green">${escapeHtml(item.resolution)}</span>`;
+      if (item.receiptHash) {
+        extraHtml = `<div class="review-card-body"><span class="review-receipt-pill">SHA-256: ${escapeHtml(item.receiptHash.slice(0, 24))}…</span></div>`;
+      }
+    } else if (item.type === 'Review' && Array.isArray(item.options)) {
+      controlsHtml = `<button type="button" class="btn-red approve-no-btn">Decline</button>`;
+      const opts = item.options.map((opt, idx) => `
+        <div class="review-opt-row">
+          <div class="review-opt-main">
+            <span class="review-opt-store">${escapeHtml(opt.store)}</span>
+            <span>${escapeHtml(opt.name)}</span>
+            <span class="review-opt-meta">INR ${Math.round(opt.landedCost)} · ~${Math.round(opt.etaMinutes)}m</span>
+          </div>
+          <button type="button" class="btn-green review-select-btn" data-opt-idx="${idx}">Select</button>
+        </div>
+      `).join('');
+      const prosLine = item.pros?.length ? `<div><strong>Pros:</strong> ${item.pros.map(escapeHtml).join(' · ')}</div>` : '';
+      const consLine = item.cons?.length ? `<div><strong>Cons:</strong> ${item.cons.map(escapeHtml).join(' · ')}</div>` : '';
+      extraHtml = `<div class="review-card-body">${opts}<div class="review-pros-cons">${prosLine}${consLine}</div></div>`;
     } else if (item.type === 'Code') {
       controlsHtml = `
         <input type="text" class="inline-input-sm" maxlength="6" placeholder="6-digit code" aria-label="6-digit code" />
@@ -516,6 +587,7 @@ function renderApprovals() {
         ${controlsHtml}
         <button type="button" class="info-btn" aria-label="Info about ${item.type} control" aria-expanded="${openInfoId === item.id}">i</button>
       </div>
+      ${extraHtml}
       ${openInfoId === item.id ? `<div class="info-popover">${item.info}</div>` : ''}
     `;
 
@@ -525,7 +597,31 @@ function renderApprovals() {
     });
 
     if (!item.resolved) {
-      if (item.type === 'Code') {
+      if (item.type === 'Review') {
+        row.querySelectorAll('.review-select-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const optIdx = Number(btn.dataset.optIdx);
+            const chosen = item.options[optIdx];
+            if (!chosen) return;
+            const digest = await computeSha256Hex(JSON.stringify({
+              id: item.id,
+              optionIndex: optIdx,
+              store: chosen.store,
+              landedCost: Math.round(chosen.landedCost),
+            }));
+            item.resolved = true;
+            item.resolution = `Selected: ${chosen.store}`;
+            item.receiptHash = digest;
+            pushLiveEvent('approval.receipt_recorded', `${chosen.store} selected (SHA-256 ${digest.slice(0, 12)})`);
+            renderAll();
+          });
+        });
+        row.querySelector('.approve-no-btn').addEventListener('click', () => {
+          item.resolved = true;
+          item.resolution = 'Declined';
+          renderAll();
+        });
+      } else if (item.type === 'Code') {
         const input = row.querySelector('.inline-input-sm');
         row.querySelector('.submit-code-btn').addEventListener('click', () => {
           const val = input.value.trim() || '482910';
@@ -1183,3 +1279,104 @@ document.getElementById('quick-task-form').addEventListener('submit', event => {
   form.querySelector('output').textContent = 'Queued for ' + app + '.';
   renderAll();
 });
+
+/* In-app live webpage viewer overlay for linked public portfolio pages */
+(function initInAppWebViewer() {
+  let activeViewer = null;
+  function getViewerUrl(rawHref) {
+    if (!rawHref) return null;
+    try {
+      const u = new URL(rawHref, location.href);
+      if (u.protocol !== 'https:') return null;
+      const host = u.hostname.toLowerCase();
+      if (host === location.hostname.toLowerCase()) return null;
+      if (host === 'mohammed-km.in' || host === 'www.mohammed-km.in' || host.endsWith('.mohammed-km.in')) {
+        return u.href;
+      }
+    } catch {}
+    return null;
+  }
+  function closeViewer({ fromPop = false } = {}) {
+    if (!activeViewer) return;
+    const { el, frame, onKey, onPop, pushed } = activeViewer;
+    activeViewer = null;
+    window.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('popstate', onPop);
+    document.documentElement.classList.remove('mkm-wv-open');
+    if (frame) frame.src = 'about:blank';
+    el.remove();
+    if (!fromPop && pushed && history.state?.hubWebViewer) {
+      try { history.back(); } catch {}
+    }
+  }
+  function openViewer(url) {
+    let hostLabel = url;
+    try { hostLabel = new URL(url).hostname; } catch {}
+    if (activeViewer) {
+      activeViewer.titleEl.textContent = hostLabel;
+      activeViewer.loadingEl.hidden = false;
+      activeViewer.extEl.href = url;
+      activeViewer.frame.src = url;
+      return;
+    }
+    const el = document.createElement('div');
+    el.id = 'mkm-web-viewer';
+    el.className = 'mkm-web-viewer';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', 'Live webpage viewer');
+
+    const bar = document.createElement('div');
+    bar.className = 'mkm-wv-bar';
+    const backBtn = document.createElement('button');
+    backBtn.type = 'button';
+    backBtn.className = 'mkm-wv-back';
+    backBtn.textContent = 'Back';
+    backBtn.addEventListener('click', () => closeViewer());
+
+    const meta = document.createElement('div');
+    meta.className = 'mkm-wv-meta';
+    const titleEl = document.createElement('div');
+    titleEl.className = 'mkm-wv-title';
+    titleEl.textContent = hostLabel;
+    const loadingEl = document.createElement('div');
+    loadingEl.className = 'mkm-wv-loading';
+    loadingEl.textContent = 'Loading...';
+    meta.append(titleEl, loadingEl);
+
+    const extEl = document.createElement('a');
+    extEl.className = 'mkm-wv-ext';
+    extEl.href = url;
+    extEl.target = '_blank';
+    extEl.rel = 'noopener noreferrer';
+    extEl.textContent = 'Open in browser';
+
+    bar.append(backBtn, meta, extEl);
+    const frame = document.createElement('iframe');
+    frame.className = 'mkm-wv-frame';
+    frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    frame.addEventListener('load', () => { loadingEl.hidden = true; });
+    el.append(bar, frame);
+    document.body.appendChild(el);
+    document.documentElement.classList.add('mkm-wv-open');
+
+    let pushed = false;
+    try { history.pushState({ ...(history.state || {}), hubWebViewer: true }, ''); pushed = true; } catch {}
+    const onKey = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); closeViewer(); } };
+    const onPop = () => closeViewer({ fromPop: true });
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('popstate', onPop);
+    activeViewer = { el, frame, titleEl, loadingEl, extEl, onKey, onPop, pushed };
+    frame.src = url;
+  }
+  document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (event.target?.closest?.('#mkm-web-viewer') || event.target?.closest?.('.mkm-topbar')) return;
+    const a = event.target?.closest?.('a[href]');
+    if (!a) return;
+    const viewerUrl = getViewerUrl(a.getAttribute('href'));
+    if (!viewerUrl) return;
+    event.preventDefault();
+    openViewer(viewerUrl);
+  }, true);
+})();

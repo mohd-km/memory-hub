@@ -15,13 +15,42 @@ const key = 'sample-memory-workspace';
 const viewModeKey = 'mkm-projects-view-mode';
 const councilCitizens = [
   { id: 'auto', label: 'Auto', worldview: 'Routes automatically to the right specialist or convenes two or three assistants when cross-domain trade-offs appear.', lessons: 12, tone: 'Balanced' },
-  { id: 'memory', label: '@Memory', worldview: 'Guards continuity, canonical files, and clean cross-surface state across all 5 tabs.', lessons: 9, tone: 'Direct' },
+  { id: 'memory', label: '@Memory', worldview: 'Guards continuity, canonical files, and clean cross-surface state across workspace tabs.', lessons: 9, tone: 'Direct' },
   { id: 'research', label: '@Research', worldview: 'First-principles evidence, primary sources, and explicit uncertainty bounds.', lessons: 14, tone: 'Analytical' },
-  { id: 'build', label: '@Build', worldview: 'Radical simplicity, clean pushed main-only deploys, and verified readback.', lessons: 16, tone: 'Pragmatic' },
-  { id: 'operations', label: '@Operations', worldview: 'Protect downside, verify schedules, and keep daily admin frictionless.', lessons: 7, tone: 'Crisp' },
+  { id: 'build', label: '@Build', worldview: 'Radical simplicity, clean main-only deploys, and verified readback.', lessons: 16, tone: 'Pragmatic' },
+  { id: 'operations', label: '@Operations', worldview: 'Protect downside, verify schedules, keep personal admin organized, and reduce daily friction.', lessons: 7, tone: 'Crisp' },
   { id: 'network', label: '@Network', worldview: 'High-trust relationships, warm intros, and human writing with zero fluff.', lessons: 8, tone: 'Warm' },
-  { id: 'health', label: '@Health', worldview: 'Actionable exercise, nutrition, and recovery habits grounded in wearable trends.', lessons: 6, tone: 'Calm' },
+  { id: 'health', label: '@Health', worldview: 'Actionable exercise, nutrition, and recovery habits grounded in daily trends.', lessons: 6, tone: 'Calm' },
 ];
+const modeFilters = {
+  memory: [
+    { id: 'all', label: 'All', count: 5 },
+    { id: 'tasks', label: 'Tasks', count: 3 },
+    { id: 'notes', label: 'Notes', count: 2 },
+    { id: 'archive', label: 'Archive', count: 0 },
+  ],
+  research: [
+    { id: 'all', label: 'All', count: 2 },
+    { id: 'reports', label: 'Reports', count: 2 },
+    { id: 'drafts', label: 'Drafts', count: 0 },
+  ],
+  build: [
+    { id: 'all', label: 'All', count: 2 },
+    { id: 'active', label: 'Active', count: 2 },
+    { id: 'blocked', label: 'Blocked', count: 0 },
+  ],
+  operations: [
+    { id: 'all', label: 'All', count: 4 },
+    { id: 'personal', label: 'Personal', count: 2 },
+    { id: 'finance', label: 'Bills', count: 2 },
+    { id: 'travel', label: 'Travel', count: 0 },
+  ],
+  network: [
+    { id: 'all', label: 'All', count: 2 },
+    { id: 'followups', label: 'Follow-ups', count: 2 },
+    { id: 'archived', label: 'Archived', count: 0 },
+  ],
+};
 function initial() {
   try { return JSON.parse(localStorage.getItem(key)) || structuredClone(seed); }
   catch { return structuredClone(seed); }
@@ -32,6 +61,7 @@ let projectViewMode = (() => {
   catch { return 'grid'; }
 })();
 let activeModeTab = 'memory';
+let activeFilterId = 'all';
 let selectedCitizen = 'auto';
 let showGroupInfo = false;
 let councilMessages = [
@@ -41,7 +71,35 @@ const workspace = document.getElementById('sample-workspace');
 const library = workspace.querySelector('#sample-library');
 const controls = [...workspace.querySelectorAll('[data-workspace-view]')];
 const modeTabs = [...workspace.querySelectorAll('[data-mode-tab]')];
+const modeFilterRow = workspace.querySelector('#mode-filter-row');
 const viewToggleBtn = workspace.querySelector('#projects-view-toggle');
+
+function renderModeFilters() {
+  if (!modeFilterRow) return;
+  const raw = modeFilters[activeModeTab] || [];
+  const visible = raw.filter(item => item.count > 0);
+  modeFilterRow.replaceChildren();
+  for (const item of visible) {
+    const pill = button(`${item.label} (${item.count})`, () => {
+      activeFilterId = item.id;
+      renderModeFilters();
+    });
+    pill.className = `mode-filter-pill${activeFilterId === item.id ? ' is-active' : ''}`;
+    pill.setAttribute('aria-pressed', String(activeFilterId === item.id));
+    modeFilterRow.append(pill);
+  }
+  const hiddenCount = raw.length - visible.length;
+  if (activeModeTab === 'operations') {
+    const note = element('span', 'Personal items live under Operations · empty filters hidden');
+    note.className = 'mode-subgroup-note';
+    modeFilterRow.append(note);
+  } else if (hiddenCount > 0) {
+    const note = element('span', `${hiddenCount} empty filter hidden`);
+    note.className = 'mode-subgroup-note';
+    modeFilterRow.append(note);
+  }
+}
+renderModeFilters();
 
 function syncViewToggleBtn() {
   if (!viewToggleBtn) return;
@@ -61,13 +119,15 @@ if (viewToggleBtn) {
 for (const tab of modeTabs) {
   tab.addEventListener('click', () => {
     activeModeTab = tab.dataset.modeTab || 'memory';
+    activeFilterId = 'all';
     modeTabs.forEach(btn => {
       const on = btn === tab;
       btn.classList.toggle('is-active', on);
       btn.setAttribute('aria-selected', String(on));
     });
     const addr = document.querySelector('.window-address span:last-child');
-    if (addr) addr.textContent = `hub.local / #${activeModeTab}`;
+    if (addr) addr.textContent = `hub.local / ${activeModeTab}`;
+    renderModeFilters();
   });
 }
 
@@ -148,7 +208,7 @@ function draw() {
       infoCard.append(
         element('h4', `${activeCitizen.label} · Worldview & Persona Tuning`),
         element('p', activeCitizen.worldview),
-        element('p', `Saved lessons: ${activeCitizen.lessons} · Current tone: ${activeCitizen.tone} · PC Backup: chat.sqlite3 + Discord (30s watchdog)`),
+        element('p', `Saved lessons: ${activeCitizen.lessons} · Current tone: ${activeCitizen.tone} · Local backup synced`),
       );
       const toneBar = element('div');
       toneBar.className = 'reader-actions';

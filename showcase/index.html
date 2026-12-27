@@ -22,13 +22,13 @@
       href="https://fonts.googleapis.com/css2?family=Caudex:wght@400;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/mkm-topbar.css?v=20261223-f1" />
-    <link rel="stylesheet" href="/mkm-typography.css?v=20261223-f1" />
-    <link rel="stylesheet" href="/styles.css?v=20261223-f1" />
-    <link rel="stylesheet" href="/ideas.css?v=20261223-f1">
-  <link rel="stylesheet" href="/workspace.css?v=20261223-f1">
-  <link rel="stylesheet" href="./mkm-uniform.css?v=20261225" />
-  <script src="./mkm-uniform-nav.js?v=20261225" defer></script>
+    <link rel="stylesheet" href="/mkm-topbar.css?v=20261227" />
+    <link rel="stylesheet" href="/mkm-typography.css?v=20261227" />
+    <link rel="stylesheet" href="/styles.css?v=20261227" />
+    <link rel="stylesheet" href="/ideas.css?v=20261227">
+  <link rel="stylesheet" href="/workspace.css?v=20261227">
+  <link rel="stylesheet" href="./mkm-uniform.css?v=20261227" />
+  <script src="./mkm-uniform-nav.js?v=20261227" defer></script>
 </head>
   <body>
     <header class="mkm-topbar">
@@ -61,7 +61,7 @@
         <div class="container">
           <div class="eyebrow">TASKS AND PROJECTS</div>
           <h1 class="hero-title">Personal Agent Memory Hub</h1>
-          <p class="hero-thesis">The Personal Agent Memory Hub keeps track of work assigned to assistants and shows which jobs need a decision. A build can wait for space in the queue, while a purchase shows why it paused and how to respond. You can reopen a task on another device to read the conversation, compare the result with your request and see what went wrong before retrying.</p>
+          <p class="hero-thesis">The Personal Agent Memory Hub tracks work assigned to assistants, highlights requests waiting on a decision and verifies each choice with a tamper-evident receipt. A curved Ask or Modify toggle sits inside the message box, personal items stay grouped under Operations with empty filters hidden, and linked pages open inside the app with a Back bar and browser link.</p>
           <div class="hero-actions">
             <a href="#prototype" class="btn btn-primary">Interactive workspace</a>
           </div>
@@ -98,13 +98,14 @@
             </div>
 
             <div class="hub-app-shell" id="sample-workspace">
-              <div class="superapp-mode-bar" id="superapp-mode-bar" role="tablist" aria-label="5-tab super-app modes">
+              <div class="superapp-mode-bar" id="superapp-mode-bar" role="tablist" aria-label="Workspace modes">
                 <button type="button" class="mode-tab is-active" data-mode-tab="memory" aria-selected="true">Memory</button>
                 <button type="button" class="mode-tab" data-mode-tab="research" aria-selected="false">Research</button>
                 <button type="button" class="mode-tab" data-mode-tab="build" aria-selected="false">Build</button>
                 <button type="button" class="mode-tab" data-mode-tab="operations" aria-selected="false">Operations</button>
                 <button type="button" class="mode-tab" data-mode-tab="network" aria-selected="false">Network</button>
               </div>
+              <div class="mode-filter-row" id="mode-filter-row" aria-label="Active category filters"></div>
               <nav id="sample-navigation" aria-label="Workspace">
                 <button type="button" data-workspace-view="tasks" aria-pressed="true">Tasks</button>
                 <button type="button" data-workspace-view="projects" aria-pressed="false">Projects</button>
@@ -386,14 +387,24 @@
               <div class="ask-bar-dock">
                 <div class="ask-bar">
                   <span class="ask-bar-badge">INPUT ENGINE</span>
-                  <input
-                    type="text"
-                    id="ask-bar-input"
-                    placeholder="Ask your Memory Hub anything (or click Ask on a task)..."
-                    aria-label="Ask your Memory Hub"
-                  />
+                  <div class="ask-bar-input-box">
+                    <input
+                      type="text"
+                      id="ask-bar-input"
+                      placeholder="Ask your Memory Hub anything (or click Ask on a task)..."
+                      aria-label="Ask your Memory Hub"
+                    />
+                    <button
+                      type="button"
+                      class="ask-mode-toggle-btn"
+                      id="ask-mode-toggle-btn"
+                      data-mode="ask"
+                      aria-label="Composer mode: Ask. Click to switch to Modify."
+                      aria-pressed="false"
+                    >Ask</button>
+                  </div>
                   <button type="button" class="btn-ghost-sm" id="open-history-bar-btn">History</button>
-                  <button type="button" class="btn-amber" id="open-ask-btn">Ask</button>
+                  <button type="button" class="btn-amber" id="open-ask-btn">Send</button>
                 </div>
               </div>
 
@@ -727,9 +738,9 @@
       </div>
     </footer>
 
-    <script type="module" src="/app.js?v=20261223-f1"></script>
-    <script type="module" src="/workspace.js?v=20261223-f1"></script>
-    <script defer src="/section-nav.js?v=20261223-f1"></script>
+    <script type="module" src="/app.js?v=20261227"></script>
+    <script type="module" src="/workspace.js?v=20261227"></script>
+    <script defer src="/section-nav.js?v=20261227"></script>
   <script>
     document.querySelectorAll('.hero-actions a[href^="#"]').forEach(link => {
       link.addEventListener('click', event => {
