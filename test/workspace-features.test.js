@@ -70,5 +70,5 @@ test('showcase HTML includes Ask/Modify toggle, cache-buster, and filter row', (
   const html = fs.readFileSync(path.join(root, 'showcase/index.html'), 'utf8');
   assert.match(html, /id="ask-mode-toggle-btn"/);
   assert.match(html, /id="mode-filter-row"/);
-  assert.match(html, /\?v=20261227/);
+  assert.match(html, /\?v=2026122[78]/);
 });

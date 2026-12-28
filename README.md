@@ -40,6 +40,8 @@ npm run demo
 
 Demo mode runs locally with fictional sample data so you can explore the full workflow before connecting any provider.
 
+> **Standalone server vs. showcase demo:** The local Node.js server (`npm start` or `npm run demo`) runs the task and approval hub, SSE stream, fast-read endpoint, provider failover, and context API directly on your machine. The hosted showcase at [hub.mohammed-km.in](https://hub.mohammed-km.in) and the architecture notes below illustrate how this standalone tool fits into a wider multi-app workflow.
+
 ## Set up on your PC
 
 Run `npm run setup`, choose an installed Claude, Codex, Gemini or Antigravity (`agy`) CLI, and enter the workspace directory. Sign in to the chosen CLI separately. Then run `npm run build` and `npm start`. The wizard can also save an API key, base URL and model for fallback; with no CLI selected, it uses the API provider. An existing `.env` is replaced only if you type `overwrite`.
@@ -185,10 +187,6 @@ From a software standpoint, each repository below is intentionally shipped as an
 | **Call Agent (Voice Agent Bridge)** | Three-lane PSTN phone assistant with owner, guest, and outbound lanes plus unified call + WhatsApp contact memory | [call.mohammed-km.in](https://call.mohammed-km.in) | [mohd-km/voice-agent-bridge](https://github.com/mohd-km/voice-agent-bridge) |
 | **Live Voice Assistant** | Direct browser-to-ElevenLabs WebRTC orb with standing token pool prefetch, hardware AEC barge-in, and warm workers | [talk.mohammed-km.in](https://talk.mohammed-km.in) | [mohd-km/live-voice-assistant](https://github.com/mohd-km/live-voice-assistant) |
 
-## License
-
-MIT
-
 ### Provider failover
 
 Set `PROVIDER_ORDER=claude,codex,gemini,openai,ollama` in `.env` to try providers in order. Claude and Codex use their installed CLIs. Gemini uses its API when `GEMINI_API_KEY` is set and its CLI otherwise. For API providers set the matching `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` or `GEMINI_API_KEY` and `OPENAI_MODEL`, `ANTHROPIC_MODEL` or `GEMINI_MODEL`. Ollama needs `OLLAMA_MODEL`. Optional provider-specific `_BASE_URL` and `_THINK_MODEL` values override defaults. A failed provider cools down briefly; HTTP 429 uses Retry-After when supplied. If the order is empty, the original single-provider settings continue to work.
@@ -246,3 +244,7 @@ Task, approval and job category labels come from local records. When submitting 
 ### Local Engine controls
 
 The Engine panel reads local provider policy. Cost and share edits last for the current server process. Demo mode adds sample agents and nodes. Starting the sample server changes its displayed status only. Integrations can supply their own `engineControls` adapters to `createHubServer` for tier lookup, startup, sign-in polling and refresh. The usage endpoints accept direct loopback requests only.
+
+## License
+
+MIT
