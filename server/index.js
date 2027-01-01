@@ -14,6 +14,8 @@ import { createLibrary, libraryRoutes, notionProjects } from './library.js'
 import { createLiveEventRing } from './live-events.js'
 import { createProviderPolicy, defaultDemoProviders } from './provider-policy.js'
 import { createFastRead } from './fast-read.js'
+import { createWorkspace, createWorkspaceStore, httpSearchProvider, notionSearchProvider } from './workspace.js'
+import { demoWorkspace } from './demo.js'
 
 const demo = process.argv.includes('--demo')
 if (!demo) {
@@ -68,8 +70,23 @@ const local = localFeatures({
 const notion = notionProjects(demo ? {} : {
   token: process.env.NOTION_TOKEN, sourceId: process.env.NOTION_DATA_SOURCE_ID,
 })
+const workspace = createWorkspace({
+  engine,
+  store: demo ? createWorkspaceStore({ initial: demoWorkspace() })
+    : createWorkspaceStore({ file: process.env.WORKSPACE_FILE || fileURLToPath(new URL('../data/workspace.json', import.meta.url)) }),
+  providers: demo ? {} : {
+    drive: httpSearchProvider({ url: process.env.DRIVE_SEARCH_URL, token: process.env.DRIVE_SEARCH_TOKEN, source: 'drive' }),
+    notion: notionSearchProvider(notion),
+  },
+  defaultPillars: process.env.DEFAULT_PILLARS,
+  defaultAutonomy: process.env.DEFAULT_AUTONOMY,
+  cacheMs: Number(process.env.SEARCH_CACHE_MS || 30_000),
+  onError: (error) => console.error('Search source failed:', error.message),
+})
 const server = createHubServer({
-  engine, dist, host, contextHub, local, liveEventRing, providerPolicy, fastRead,
+  engine, dist, host, contextHub, local, liveEventRing, providerPolicy, fastRead, workspace,
+  trustProxy: process.env.TRUST_PROXY === '1',
+  allowedHosts: (process.env.ALLOWED_HOSTS || '').split(','),
   engineControls: demo ? {
     nodes: [{ id: "desktop", state: "online" }, { id: "sample-server", state: "off" }],
     agents: [{ id: "editor", state: "active" }, { id: "archive", state: "locked", ownerLocked: true }],

@@ -46,11 +46,11 @@ test('Ask / Modify composer toggle switches mode and placeholder cleanly', () =>
 });
 
 test('in-app webpage viewer matches public https portfolio links only', () => {
-  assert.equal(isWebsiteViewerUrl('https://mohammed-km.in/projects'), 'https://mohammed-km.in/projects');
-  assert.equal(isWebsiteViewerUrl('https://engine.mohammed-km.in/'), 'https://engine.mohammed-km.in/');
-  assert.equal(isWebsiteViewerUrl('http://engine.mohammed-km.in/'), null);
-  assert.equal(isWebsiteViewerUrl('https://example.com/page'), null);
-  assert.equal(isWebsiteViewerUrl('https://private.mohammed-km.in/', new Set(['private'])), null);
+  assert.equal(isWebsiteViewerUrl('https://my-site.org/projects', undefined, 'my-site.org'), 'https://my-site.org/projects');
+  assert.equal(isWebsiteViewerUrl('https://engine.my-site.org/', undefined, 'my-site.org'), 'https://engine.my-site.org/');
+  assert.equal(isWebsiteViewerUrl('http://engine.my-site.org/', undefined, 'my-site.org'), null);
+  assert.equal(isWebsiteViewerUrl('https://example.com/page', undefined, 'my-site.org'), null);
+  assert.equal(isWebsiteViewerUrl('https://private.my-site.org/', new Set(['private']), 'my-site.org'), null);
 });
 
 test('Personal items resolve under Operations and 0-count filter pills are hidden', () => {

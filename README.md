@@ -12,13 +12,18 @@ The standalone edition grew out of the daily task and approval hub in the [Digit
 
 ## What it does
 
+- **Projects first, with a separate Notes shelf:** Work lives in projects. Everything else goes to Notes, split into `research`, `personal`, `books` and `articles`. One universal **+** creates a project, a note or a task, and every task belongs to exactly one scope (`project:<id>` or `notes:<shelf>`), so lists never leak across projects.
+- **Five switchable functions per project:** Each project can turn `memory`, `research`, `build`, `network` and `operations` on or off. At least one always stays on.
+- **Per-project autonomy:** Every project has `autonomy: manual | auto`, defaulting to `manual`. Background agents only act on projects that opt in. You can still run work by hand on any project.
+- **Focus-only search and an inline viewer:** Search one scope at a time (`all`, `projects`, `notes`, `drive`, `notion`). Results open in a viewer slot that stays put while you move around, and an **Add to notes** modal saves a quote with its source link.
+- **Stage-adaptive dashboards:** A project can carry a `dashboard.json` built from 8 typed widgets (`kpi_strip`, `stage_ladder`, `deadline_bar`, `tracker_table`, `metric_chart`, `decision_queue`, `signal_callout`, `quick_links`). Each widget can list the stages it belongs to, so the dashboard changes as the project moves from idea to launch.
+- **Production resilience:** Origin checks that work behind a reverse proxy (`x-forwarded-host` against an allow list), stale-while-revalidate caching for remote search, and a wake refresh that reloads state when the app returns from an idle, hidden or offline spell.
 - **Curved Ask / Modify composer toggle:** A single curved pill sits inside the message box to switch cleanly between **Ask** (question or lookup) and **Modify** (request a change), updating the input placeholder and submit label in place.
 - **Structured review cards with SHA-256 receipts:** Waiting cards support multi-option review decisions with selectable store/option buttons, rounded cost and ETA metadata, pros and cons, and a deterministic **SHA-256 verification receipt** recorded when an option is selected.
 - **In-app live webpage viewer overlay:** Opening linked public pages displays them inside an overlay with a **Back** bar, host label, loading indicator, and **Open in browser** link, with `Escape` and browser-back support.
-- **Personal workspace under Operations & clean filters:** Top-level navigation stays focused on five tabs (`Memory`, `Research`, `Build`, `Operations`, `Network`) with Personal items organized under **Operations**, and filter pills with zero items are hidden automatically.
+- **Personal workspace under Operations & clean filters:** Top-level navigation stays focused on five tabs (`Memory`, `Research`, `Build`, `Operations`, `Network`) with Personal items organised under **Operations**, and filter pills with zero items are hidden automatically.
 - **5-tab workspace & Grid/List toggle:** Projects include a Grid/List icon toggle persisted per device in `localStorage` (`mkm-projects-view-mode`) so compact list scanning on mobile and card grids on desktop survive reloads.
 - **Docked Personal Council panel & Group Info tuning:** Docked chat supports a **Personal Council** room with `Auto` and explicit citizen summoning pills (`@Memory`, `@Research`, `@Build`, `@Operations`, `@Network`, `@Health`), plus a **Group Info** panel exposing each Master Agent's worldview, lessons, Reflect trigger, and persona tuning controls (powered by [Agent Council](https://council.mohammed-km.in)).
-- **PC Backup continuity (`chat.sqlite3` + Discord + 30s watchdog):** Pairs with a 30-second PC Backup watchdog that mirrors `chat.sqlite3` conversation history and Discord room continuity so local and cloud nodes stay recoverable without data loss.
 - **One-page mobile PWA with Ask and Send split:** Tasks and four Hub states (Waiting, Running, Queued, and Failed) in a layout that installs to your phone home screen. Each open task has a clear split between `Send` (hand the task to the agent to execute end to end) and `Ask` (open a question about the task without kicking off execution). Filter across sections by category pillar and contextual sub-tags, or collapse and expand all job queues from the Hub header. On phones, the top bar stays visible as you scroll.
 - **Real-time SSE event stream and zero-token fast-read hook:** A bounded `liveEventRing` streams state updates over `GET /api/events/stream` (alias `GET /api/live-events`) with `Last-Event-ID` replay and periodic heartbeats. Instant status, task-count, waiting, failed-job, and provider queries answer via `GET /api/fast-read` or `POST /api/fast-read` (or `allowFastRead: true` on `/api/ask`) at zero LLM token cost.
 - **Dynamic 3-state provider policy:** Manage each provider or CLI account as `Active`, `Reserve`, or `Off` (`GET /api/providers/policy`, `PATCH /api/providers/policy/:id`). Active providers run first, Reserve providers absorb failover, Off providers are never called, and the soonest quota or cooldown reset is tracked continuously.
@@ -29,7 +34,9 @@ The standalone edition grew out of the daily task and approval hub in the [Digit
 - **Eight-second undo and safe retries:** Deleted job cards can be restored within eight seconds, and failed jobs keep their prior context attached.
 - **Embedded local engine:** Local JSON store, `fast` vs `think` complexity routing, `Answer all` depth-1 batching, and plug-and-play support for installed coding CLIs (Claude, Codex, Gemini, Antigravity) or OpenAI, Anthropic, Gemini, and local Ollama via `.env`.
 
-## Try the 30-second demo (no API keys needed)
+## Quickstart
+
+You need Node.js 22.12 or newer. No API keys, accounts or private services are needed for the demo.
 
 ```bash
 git clone https://github.com/mohd-km/memory-hub.git
@@ -38,7 +45,17 @@ npm install
 npm run demo
 ```
 
-Demo mode runs locally with fictional sample data so you can explore the full workflow before connecting any provider.
+Demo mode runs locally with fictional sample data so you can explore the full workflow before connecting any provider. Open http://127.0.0.1:4173 once it starts.
+
+To run it with your own agent:
+
+```bash
+cp .env.example .env      # or run: npm run setup
+# set LLM_PROVIDER and LLM_MODEL (plus LLM_API_KEY for hosted APIs)
+npm run build
+npm start
+npm test                  # optional: run the full test suite
+```
 
 > **Standalone server vs. showcase demo:** The local Node.js server (`npm start` or `npm run demo`) runs the task and approval hub, SSE stream, fast-read endpoint, provider failover, and context API directly on your machine. The hosted showcase at [hub.mohammed-km.in](https://hub.mohammed-km.in) and the architecture notes below illustrate how this standalone tool fits into a wider multi-app workflow.
 
@@ -49,6 +66,51 @@ Run `npm run setup`, choose an installed Claude, Codex, Gemini or Antigravity (`
 The runner starts the chosen CLI with its normal permissions in the selected workspace. Review its own approval and sandbox settings before using it. If a CLI fails after making changes, API fallback may run the prompt again. The API provider requires `LLM_MODEL` and any required key. Set `LLM_FALLBACK_PROVIDER` when using a non-OpenAI-compatible fallback.
 
 The wizard can record an optional `CLOUD_WORKER_URL` for your own integration. This release does not dispatch jobs to that URL. To use a cloud node, install and run a separate copy on your VPS, configure its own workspace and provider, and secure access through a private tunnel. The local server has no built-in authentication; do not expose it directly to the internet.
+
+## Configuration
+
+Everything is set in `.env` (see [.env.example](.env.example) for every variable). Nothing points at a private server, and every integration is optional.
+
+| What you want to plug in | Variables | Notes |
+| --- | --- | --- |
+| A hosted model API | `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL`, `LLM_THINK_MODEL` | `openai-compatible`, `anthropic`, `gemini` or `ollama`. Any OpenAI-compatible endpoint works through `LLM_BASE_URL`. |
+| A local coding CLI agent | `LLM_PROVIDER=cli`, `CLI_AGENT`, `WORKSPACE_DIR`, `LLM_FALLBACK_PROVIDER` | Claude, Codex, Gemini or Antigravity CLI, signed in separately. |
+| Several providers with failover | `PROVIDER_ORDER` plus `<NAME>_API_KEY` and `<NAME>_MODEL` | Tried in order. See Provider failover below. |
+| Your own worker machines | `NODES_CONFIG`, `CLOUD_NODE_TOKEN`, `WORKER_TOKEN`, `WORKER_HOST`, `WORKER_PORT`, `WORKER_CONCURRENCY` | Run `npm run worker` on each machine. |
+| Storage | `WORKSPACE_FILE`, `LOCAL_HUB_DIR` | Plain JSON on disk by default under `data/`. Swap `createWorkspaceStore` for any object with `read()` and `write(state)` to use a database. |
+| Search sources | `DRIVE_SEARCH_URL`, `DRIVE_SEARCH_TOKEN`, `NOTION_TOKEN`, `NOTION_DATA_SOURCE_ID`, `SEARCH_CACHE_MS` | The `drive` scope calls any JSON endpoint you host. Pass extra sources to `createWorkspace({ providers })`. |
+| Project defaults | `DEFAULT_PILLARS`, `DEFAULT_AUTONOMY` | Autonomy stays `manual` unless you change it. |
+| Other surfaces sharing threads | `HUB_CONTEXT_TOKEN`, `HUB_URL` | Bearer token for trusted adapters. |
+| Reverse proxy | `HOST`, `PORT`, `TRUST_PROXY`, `ALLOWED_HOSTS` | Keep `HOST=127.0.0.1` and put your own authenticated proxy in front. |
+
+### Plug in your own agent
+
+A background agent asks the hub before it acts, so opted-out projects stay untouched:
+
+```bash
+curl -s http://127.0.0.1:4173/api/agents/autonomous-projects
+curl -s -X POST http://127.0.0.1:4173/api/projects/<id>/agent-run \
+  -H 'content-type: application/json' \
+  -d '{"prompt":"Draft next week plan","trigger":"background","pillar":"build"}'
+```
+
+A `409` means the project is manual or that function is off. Runs started by a person (`"trigger":"user"`) are always allowed.
+
+## Projects, Notes and dashboards API
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /api/workspace` and `GET /api/workspace/config` | Full workspace and the allowed shelves, functions and search scopes |
+| `POST /api/workspace/create` | The universal **+**: `{ "type": "project" \| "note" \| "task", ... }` |
+| `POST /api/projects/:id/enable-pillar` and `/disable-pillar` | `{ "pillar": "research" }`. Turning off the last one returns `409` |
+| `PATCH /api/projects/:id/autonomy` | `{ "autonomy": "manual" \| "auto" }` |
+| `GET /api/projects/:id/tasks` and `GET /api/notes/:shelf/tasks` | Tasks for exactly one scope |
+| `GET /api/notes/:shelf` | Notes on one shelf |
+| `GET /api/workspace/search?q=&scope=` | Focus-only search across `all`, `projects`, `notes`, `drive` or `notion` |
+| `PUT /api/projects/:id/dashboard` and `GET ...?stage=` | Save a validated `dashboard.json`, read the widgets for a stage |
+| `POST /api/projects/:id/agent-run` | Queue agent work scoped to the project, gated by autonomy and functions |
+
+The same rules are exported as plain modules you can reuse in any app: `src/workspace-model.js`, `src/dashboard-primitives.js`, `src/swr-cache.js` and `src/wake-refresh.js`.
 
 ## Track work from another terminal
 
