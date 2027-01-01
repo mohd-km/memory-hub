@@ -7,15 +7,15 @@
     <title>Personal Agent Memory Hub</title>
     <meta
       name="description"
-      content="See which jobs can resume when capacity returns, which need a decision and which need investigation."
+      content="Projects first, Notes beside them, five switchable functions and per-project autonomy so agents only act where you allow."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://hub.mohammed-km.in/" />
     <meta property="og:title" content="Personal Agent Memory Hub" />
-    <meta property="og:description" content="See which jobs can resume when capacity returns, which need a decision and which need investigation." />
+    <meta property="og:description" content="Projects first, Notes beside them, five switchable functions and per-project autonomy so agents only act where you allow." />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Personal Agent Memory Hub" />
-    <meta name="twitter:description" content="See which jobs can resume when capacity returns, which need a decision and which need investigation." />
+    <meta name="twitter:description" content="Projects first, Notes beside them, five switchable functions and per-project autonomy so agents only act where you allow." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -26,7 +26,7 @@
     <link rel="stylesheet" href="/mkm-typography.css?v=20261228" />
     <link rel="stylesheet" href="/styles.css?v=20261228" />
     <link rel="stylesheet" href="/ideas.css?v=20261228">
-  <link rel="stylesheet" href="/workspace.css?v=20261228">
+  <link rel="stylesheet" href="/workspace.css?v=20270101">
   <link rel="stylesheet" href="./mkm-uniform.css?v=20261228" />
   <script src="./mkm-uniform-nav.js?v=20261228" defer></script>
 </head>
@@ -61,7 +61,7 @@
         <div class="container">
           <div class="eyebrow">TASKS AND PROJECTS</div>
           <h1 class="hero-title">Personal Agent Memory Hub</h1>
-          <p class="hero-thesis">The Personal Agent Memory Hub tracks work assigned to assistants, highlights requests waiting on a decision and verifies each choice with a tamper-evident receipt. A curved Ask or Modify toggle sits inside the message box, personal items stay grouped under Operations with empty filters hidden, and linked pages open inside the app with a Back bar and browser link.</p>
+          <p class="hero-thesis">Your work lives in projects. Everything else lands on a Notes shelf for research, personal, books or articles. One plus button creates a project, a note or a task, and every task stays inside the project or shelf it belongs to. Each project chooses which of five functions it uses and whether background agents may act on it. Nothing runs on its own until you switch a project to Auto.</p>
           <div class="hero-actions">
             <a href="#prototype" class="btn btn-primary">Interactive workspace</a>
           </div>
@@ -76,7 +76,7 @@
               <div class="section-kicker">INTERACTIVE PROTOTYPE</div>
               <h2 class="section-title">Tasks, projects and documents in one workspace</h2>
             </div>
-            <p class="section-desc">Open a sample project and compare Queued, Waiting and Failed. Which task will resume when capacity returns, which needs your answer and which needs investigation?</p>
+            <p class="section-desc">Open Projects to switch functions on and off or move a project between Manual and Auto. Then compare Queued, Waiting and Failed to see which task resumes on its own and which needs you.</p>
           </div>
 
           <div class="device-frame" aria-label="Personal Agent Memory Hub interactive prototype">
@@ -479,33 +479,33 @@
           <div class="section-head">
             <div>
               <div class="section-kicker">HOW IT WORKS</div>
-              <h2 class="section-title">How to manage a task</h2>
+              <h2 class="section-title">How a project runs</h2>
             </div>
             <p class="section-desc">
-              A task record links the request, discussion and result.
+              Four small building blocks, each with its own endpoint and tests, that any developer can reuse with their own agents and storage.
             </p>
           </div>
 
           <div class="steps-grid steps-grid-4">
             <article class="step-card step-teal">
-              <div class="step-badge">01 · HISTORY</div>
-              <h3>Continue on another device</h3>
-              <p>A connected app can reopen that record for another assistant.</p>
+              <div class="step-badge">01 · CREATE</div>
+              <h3>Projects first, Notes beside them</h3>
+              <p>One plus button makes a project, a note or a task. A task belongs to one project or one Notes shelf, so lists never mix.</p>
             </article>
             <article class="step-card step-indigo">
-              <div class="step-badge">02 · ADVICE</div>
-              <h3>Choose who answers</h3>
-              <p>Choose a specialist or let the app recommend one.</p>
+              <div class="step-badge">02 · FUNCTIONS</div>
+              <h3>Switch on only what a project needs</h3>
+              <p>Memory, Research, Build, Network and Operations toggle per project. At least one always stays on.</p>
             </article>
             <article class="step-card step-amber">
-              <div class="step-badge">03 · PROJECTS</div>
-              <h3>Find a file quickly</h3>
-              <p>Changing the project view changes how you browse the work and leaves the task history intact.</p>
+              <div class="step-badge">03 · AUTONOMY</div>
+              <h3>Choose when agents may act</h3>
+              <p>Every project starts on Manual. Background agents only pick up projects you set to Auto, and you can still run work by hand anywhere.</p>
             </article>
             <article class="step-card step-blue">
-              <div class="step-badge">04 · DECISIONS</div>
-              <h3>Choose when work starts</h3>
-              <p>A request that needs a person can ask for a decision, a code or another specific response.</p>
+              <div class="step-badge">04 · FOCUS</div>
+              <h3>Search one place, read in place</h3>
+              <p>Search all, projects, notes, Drive or Notion one scope at a time. Documents open in a viewer that stays put, and a quote saves to Notes with its source. Dashboards adapt to each project stage with 8 typed widgets.</p>
             </article>
           </div>
 
@@ -739,7 +739,7 @@
     </footer>
 
     <script type="module" src="/app.js?v=20261228"></script>
-    <script type="module" src="/workspace.js?v=20261228"></script>
+    <script type="module" src="/workspace.js?v=20270101"></script>
     <script defer src="/section-nav.js?v=20261228"></script>
   <script>
     document.querySelectorAll('.hero-actions a[href^="#"]').forEach(link => {

@@ -33,19 +33,22 @@ export function getComposerPlaceholder(mode, scope = 'Memory Hub') {
     : `Ask your ${scope} anything (or click Ask on a task)...`;
 }
 
-export function isWebsiteViewerUrl(rawHref, excludedSubdomains = new Set()) {
-  if (!rawHref) return null;
+// baseDomain is your own site, for example 'example.com'. Links to it or to one level of
+// its subdomains open in the inline viewer; everything else opens normally.
+export function isWebsiteViewerUrl(rawHref, excludedSubdomains = new Set(), baseDomain = 'example.com') {
+  if (!rawHref || !baseDomain) return null;
+  const base = String(baseDomain).toLowerCase().replace(/^\.+|\.+$/g, '');
   let parsed;
   try {
-    parsed = new URL(rawHref, 'https://hub.mohammed-km.in/');
+    parsed = new URL(rawHref, 'https://' + base + '/');
   } catch {
     return null;
   }
   if (parsed.protocol !== 'https:') return null;
   const host = parsed.hostname.toLowerCase();
-  if (host === 'mohammed-km.in' || host === 'www.mohammed-km.in') return parsed.href;
-  if (!host.endsWith('.mohammed-km.in')) return null;
-  const sub = host.slice(0, -'.mohammed-km.in'.length);
+  if (host === base || host === 'www.' + base) return parsed.href;
+  if (!host.endsWith('.' + base)) return null;
+  const sub = host.slice(0, -(base.length + 1));
   if (!sub || sub.includes('.') || excludedSubdomains.has(sub)) return null;
   return parsed.href;
 }

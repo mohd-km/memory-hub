@@ -2,6 +2,7 @@ import { openEngine } from './engine-modal.js'
 
 import { bindComposer, callbackControl, confirmModal, hubButton, ideaButton, setComposerText } from './workspace-ui.js'
 import { mountLibrary } from './library.js'
+import { createWakeRefresh } from '../../src/wake-refresh.js'
 import '@fontsource-variable/inter'
 import DOMPurify from 'dompurify'
 import { marked } from 'marked'
@@ -805,8 +806,9 @@ if ('EventSource' in window) {
 }
 setInterval(() => { if (!document.hidden) refresh() }, 5000)
 setInterval(tickElapsed, 1000)
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(true) })
-window.addEventListener('online', () => refresh(true))
+// Short absences are covered by the 5 second poll; longer idle, hidden or offline spells
+// trigger one forced refresh on return.
+createWakeRefresh({ refresh: () => refresh(true), idleMs: 15_000 })
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => {})
 }

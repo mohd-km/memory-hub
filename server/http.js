@@ -7,6 +7,7 @@ import { extname, resolve, sep } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { ApiError } from './engine.js'
 import { requireLocal } from './local-features.js'
+import { workspaceRoutes } from './workspace.js'
 
 const mime = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -46,27 +47,40 @@ async function readJson(req) {
   }
 }
 
-function allowedRequest(req, host, api) {
-  const localNames = new Set([host, 'localhost', '127.0.0.1', '[::1]'])
-  let requestUrl
+function parseHost(value) {
   try {
-    requestUrl = new URL('http://' + (req.headers.host || ''))
+    const url = new URL('http://' + String(value || '').split(',')[0].trim())
+    if (url.username || url.password || url.pathname !== '/' || url.search || url.hash) return null
+    return url
   } catch {
-    return false
+    return null
   }
-  if (requestUrl.username || requestUrl.password || requestUrl.pathname !== '/' || requestUrl.search || requestUrl.hash) return false
-  if ((host === '127.0.0.1' || host === '::1' || host === 'localhost') && !localNames.has(requestUrl.hostname)) return false
+}
+
+// CSRF and DNS-rebinding check. Behind a trusted reverse proxy (TRUST_PROXY=1) the public
+// name arrives in x-forwarded-host, so the Origin is compared with that name instead, and
+// only names listed in ALLOWED_HOSTS are accepted.
+export function allowedRequest(req, host, api, { trustProxy = false, allowedHosts = [] } = {}) {
+  const localNames = new Set([host, 'localhost', '127.0.0.1', '[::1]'])
+  const requestUrl = parseHost(req.headers.host || '')
+  if (!requestUrl) return false
+  const forwarded = trustProxy && req.headers['x-forwarded-host'] ? parseHost(req.headers['x-forwarded-host']) : null
+  if (trustProxy && req.headers['x-forwarded-host'] && (!forwarded || !allowedHosts.includes(forwarded.hostname.toLowerCase()))) return false
+  const publicUrl = forwarded || requestUrl
+  if (!forwarded && (host === '127.0.0.1' || host === '::1' || host === 'localhost') && !localNames.has(requestUrl.hostname)) return false
   if (!api) return true
   if (req.headers['sec-fetch-site'] === 'cross-site') return false
   const origin = req.headers.origin
   if (!origin) return true
-  return origin === 'http://' + requestUrl.host || origin === 'https://' + requestUrl.host
+  return origin === 'http://' + publicUrl.host || origin === 'https://' + publicUrl.host
 }
 
 export function createHubServer({
   engine, dist, host = '127.0.0.1', contextHub, contextToken, local, library,
-  liveEventRing, providerPolicy, engineControls, fastRead, onError = console.error,
+  liveEventRing, providerPolicy, engineControls, fastRead, workspace, trustProxy = false, allowedHosts = [],
+  onError = console.error,
 }) {
+  const hostPolicy = { trustProxy, allowedHosts: allowedHosts.map((name) => name.trim().toLowerCase()).filter(Boolean) }
   const contextAuth = contextToken ? Buffer.from('Bearer ' + contextToken) : null
   const localContext = ['127.0.0.1', '::1', 'localhost'].includes(host)
   const loopbackAddresses = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
@@ -96,6 +110,7 @@ export function createHubServer({
       }],
       ['POST', /^\/api\/fast-read$/, (_, body) => fastRead.tryFastRead(body.query ?? body.prompt ?? '')],
     ] : []),
+    ...(workspace ? workspaceRoutes(workspace) : []),
     ['GET', /^\/api\/state$/, () => engine.snapshot()],
     ['GET', /^\/api\/approvals\/([\w-]+)$/, (id) => engine.approval(id)],
     ['POST', /^\/api\/track$/, (_, body) => engine.trackStart(body), 201],
@@ -131,7 +146,7 @@ export function createHubServer({
       const url = new URL(req.url, 'http://localhost')
       const { pathname } = url
       const isApi = pathname.startsWith('/api/')
-      if (!allowedRequest(req, host, isApi)) throw new ApiError(403, 'Request origin is not allowed.')
+      if (!allowedRequest(req, host, isApi, hostPolicy)) throw new ApiError(403, 'Request origin is not allowed.')
       if (isApi) {
         if (liveEventRing && req.method === 'GET' && (pathname === '/api/events/stream' || pathname === '/api/live-events')) {
           liveEventRing.handleSse(req, res, { headers: securityHeaders, sinceId: url.searchParams.get('since') })

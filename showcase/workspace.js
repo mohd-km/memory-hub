@@ -1,5 +1,6 @@
 import { askDocument, resolveDocument } from './library-model.js';
 import { openIdeas } from './recommendations.js';
+import { PILLARS, setAutonomy, setPillar } from './workspace-model.js';
 
 const seed = {
   documents: [
@@ -7,8 +8,8 @@ const seed = {
     { id: 'workshop-plan', title: 'Workshop plan', markdown: '# Workshop plan\n\nBring spare fabric and scissors to the repair workshop.\n\nSet up a cutting table and a quiet area for demonstrations.' },
   ],
   projects: [
-    { title: 'Community seed library', summary: 'Set up a small shelf for neighbours to share seeds.', status: 'In progress' },
-    { title: 'Repair workshop', summary: 'Draft a plan for a Saturday session on clothing repairs.', status: 'Planning' },
+    { title: 'Community seed library', summary: 'Set up a small shelf for neighbours to share seeds.', status: 'In progress', pillars: ['memory', 'research', 'build', 'network', 'operations'], autonomy: 'manual' },
+    { title: 'Repair workshop', summary: 'Draft a plan for a Saturday session on clothing repairs.', status: 'Planning', pillars: ['memory', 'operations'], autonomy: 'auto' },
   ],
 };
 const key = 'sample-memory-workspace';
@@ -270,10 +271,41 @@ function draw() {
           detail: { scopeKey: 'project:' + slug, scopeTitle: project.title },
         }));
       });
+      if (!Array.isArray(project.pillars) || !project.pillars.length) project.pillars = [...PILLARS];
+      if (project.autonomy !== 'auto') project.autonomy = 'manual';
+      const index = state.projects.indexOf(project);
+      const asWorkspace = () => ({ projects: state.projects.map((p, i) => ({ ...p, id: 'p' + i })), notes: [], tasks: [] });
+      const note = element('output');
+      note.setAttribute('role', 'status');
+      const chips = element('div');
+      chips.className = 'pillar-chips';
+      chips.setAttribute('aria-label', 'Functions for ' + project.title);
+      for (const pillar of PILLARS) {
+        const on = project.pillars.includes(pillar);
+        const chip = button(pillar[0].toUpperCase() + pillar.slice(1), () => {
+          try {
+            const { project: next } = setPillar(asWorkspace(), 'p' + index, pillar, !on);
+            project.pillars = next.pillars;
+            save();
+            draw();
+          } catch (error) {
+            note.textContent = error.message;
+          }
+        });
+        chip.setAttribute('aria-pressed', String(on));
+        chips.append(chip);
+      }
+      const autonomyBtn = button('Autonomy: ' + (project.autonomy === 'auto' ? 'Auto' : 'Manual'), () => {
+        project.autonomy = setAutonomy(asWorkspace(), 'p' + index, project.autonomy === 'auto' ? 'manual' : 'auto').project.autonomy;
+        save();
+        draw();
+      });
+      autonomyBtn.setAttribute('aria-pressed', String(project.autonomy === 'auto'));
+      autonomyBtn.title = 'Background agents only run on projects set to Auto';
       const meta = element('div');
       meta.className = 'reader-actions';
-      meta.append(element('span', project.status), scopedBtn);
-      row.append(element('h4', project.title), element('p', project.summary), meta);
+      meta.append(element('span', project.status), scopedBtn, autonomyBtn);
+      row.append(element('h4', project.title), element('p', project.summary), chips, meta, note);
       list.append(row);
     }
     const form = element('form');
@@ -288,7 +320,7 @@ function draw() {
     form.addEventListener('submit', event => {
       event.preventDefault();
       if (!title.value.trim()) return;
-      state.projects.push({ title: title.value.trim(), summary: 'New project', status: 'Planning' });
+      state.projects.push({ title: title.value.trim(), summary: 'New project', status: 'Planning', pillars: [...PILLARS], autonomy: 'manual' });
       save();
       draw();
     });

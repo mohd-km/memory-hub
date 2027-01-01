@@ -65,3 +65,22 @@ export function demoContext() {
   })
   return hub
 }
+
+export function demoWorkspace() {
+  const now = Date.parse('2027-01-01T09:00:00Z')
+  return {
+    projects: [
+      { id: 'seed-library', kind: 'project', title: 'Community seed library', summary: 'A small shelf where neighbours share seeds.', stage: 'build', pillars: ['memory', 'research', 'build', 'network', 'operations'], autonomy: 'manual', createdAt: now },
+      { id: 'repair-workshop', kind: 'project', title: 'Repair workshop', summary: 'A Saturday session on clothing repairs.', stage: 'plan', pillars: ['memory', 'operations'], autonomy: 'auto', createdAt: now },
+    ],
+    notes: [
+      { id: 'note-soil', kind: 'note', noteKind: 'research', title: 'Soil moisture basics', body: 'Seeds store best below 8 percent moisture.', createdAt: now },
+      { id: 'note-garden-book', kind: 'note', noteKind: 'books', title: 'The Seed Garden', body: 'Chapter 3 covers drying and storage.', createdAt: now },
+    ],
+    tasks: [
+      { id: 'task-labels', kind: 'task', title: 'Print shelf labels', scope: 'project:seed-library', done: false, createdAt: now },
+      { id: 'task-read', kind: 'task', title: 'Finish chapter 3', scope: 'notes:books', done: false, createdAt: now },
+    ],
+    dashboards: {},
+  }
+}
